@@ -1,3 +1,9 @@
+<!-- V607: scoped-translation safety patch: immediately refresh red/black/combined and Ignore Ties changes, prevent stale-scope predictions from being graded; preserve V606 ledgers, V605 AIs and all earlier AI engines. -->
+<!-- V606: Auto Big Eye Boy + Small Road translation from the live Main Road, separate historical matcher/accuracy per road; no manual derived mark entry. V605 side-only and all earlier AI engines unchanged. -->
+<!-- V604: Banker Only and Player Only remove all Bead Plate similarity/weight. Main Road + 3 derived roads + shoe dominance + positional matching remain; original V573 accuracy saved separately. No other AI/library modified. -->
+<!-- V605: Banker Only / Player Only use 20% read-only V596-style 3-Road Translation historical continuation vote when independently supported; 80% V604 roads-only vote. Bead Plate remains excluded. All other AIs and old ledgers unchanged. -->
+<!-- V602: Correct comparable-hand matching window; block full-prefix replay leakage in Pattern Discovery; use tie-aware history only when Ignore Ties is OFF. No changes to Sequence V2, Main Future Road, libraries, or existing accuracy ledgers. -->
+<!-- V603: Translation AI 1 & 2 comparable-state matching and tie-position correction. -->
 <!-- V601: Removed V589 player/banker Sequence clones, Main Future Test 2, BEA2, V582 hybrid, V573 Five-Road Alignment, V451 All-AI After-Tie panel. AI Pattern Recognizer hidden and removed from graded roster; shared Road Preview signal remains for other engines. Original Sequence, Best Estimate, V573 player/banker AI, V600 Pattern Discovery, 3-Road Translation, ML, library persisted unchanged. -->
 <!-- V588: Flip only the V582 hybrid to 40% original three-road + 60% qualified Derived Road. Preserve its ledger, original AIs, full library, and streak tracking. -->
 <!-- V587: Removed Historical Reliability Lab V569 completely (shadow gates, chronological replay, exact card composition panel and their timer/runtime); all official analyzers, ledgers, shoe library and V586 60/40 display preserved. -->
@@ -147,7 +153,7 @@
 <meta content="V192_MASTER_DECISION_AI_STABILITY_FIX" name="all-in-build"/>
 <meta content="V214_MAIN_FUTURE_LIVE_ADAPT_SCAN_FIX" name="main-future-live-adapt"/>
 <!-- V595 2026-11-12: normal Both ML score threshold -0.5pp; V259 obsolete source gate bypass for V575; side-only original stricter behavior preserved. No historical validation claim for the loosened live gate. -->
-<title>V601 • Eight AI Modules Removed • Baccarat Dashboard</title>
+<title>V607 • Audited Automatic Road Translation • Baccarat Dashboard</title>
 <style>
   :root{
     --bg:#0d0f12; --panel:#171a1f; --panel2:#22262d; --line:#343a43;
@@ -853,6 +859,44 @@ body { padding-bottom: calc(240px + env(safe-area-inset-bottom)) !important; }
 <div class="road-wrap"><div class="road road--exact" id="bigRoad"></div><div id="v591DerivedRoadDisplay" class="v591-derived-display" hidden></div></div>
 <div class="road-mode-hint" id="roadModeHint">When downward space is occupied, the next same-side result goes down-right beside the blocker. Existing circles stay put. Prediction engines are unchanged.</div>
 </div>
+<!-- V606: two independently graded, automatic read-only road translation panels. -->
+<section id="v606AutoTranslation" aria-label="Automatic Big Eye and Small Road translation">
+ <div class="v606-head">AUTO ROAD TRANSLATION • LIVE MAIN ROAD</div>
+ <p class="v606-intro">Enter normal PLAYER / BANKER / TIE hands once. The Big Eye and Small Road panels below read their own automatically generated red/blue road marks, match each road to saved-shoe histories, and translate historical continuations into an independent next-hand P/B signal. No manual derived-road entry or grading needed.</p>
+ <div class="v606-panels">
+  <section class="v606-panel" id="v606EyePanel" aria-label="Automatic Big Eye Boy translation">
+   <div class="v606-title">👁️ BIG EYE BOY • AUTO TRANSLATION</div>
+   <div class="v606-sub" id="v606EyeStatus">Reading live Main Road…</div>
+   <div class="v606-marks" id="v606EyeMarks" aria-label="Big Eye recent marks"></div>
+   <div class="v606-stats">
+    <div class="v606-stat v606-pick"><span>NEXT REAL P/B</span><strong id="v606EyePick">WAIT</strong></div>
+    <div class="v606-stat"><span>HISTORICAL VOTE</span><strong id="v606EyeVote">—</strong></div>
+    <div class="v606-stat"><span>MATCHED SHOES</span><strong id="v606EyeEvidence">0</strong></div>
+    <div class="v606-stat"><span>ACCURACY (W/L)</span><strong id="v606EyeAccuracy">—</strong><small id="v606EyeWL">0W / 0L</small></div>
+   </div>
+   <div class="v606-whatif" id="v606EyePreview">Next Player / Banker road-color previews: —</div>
+   <div class="v606-controls"><label>Matcher<select id="v606EyeMatcher"><option value="original">Original V603</option><option value="enhanced">Enhanced V603</option></select></label><label>Frequency<select id="v606EyeFrequency"><option value="more">More calls</option><option value="strict">Strict 60% vote</option></select></label></div>
+   <p class="v606-reason" id="v606EyeReason">Searching saved shoes…</p>
+   <button type="button" class="v606-reset" id="v606EyeReset">Reset Big Eye Accuracy Only</button>
+  </section>
+  <section class="v606-panel" id="v606SmallPanel" aria-label="Automatic Small Road translation">
+   <div class="v606-title">🔍 SMALL ROAD • AUTO TRANSLATION</div>
+   <div class="v606-sub" id="v606SmallStatus">Reading live Main Road…</div>
+   <div class="v606-marks" id="v606SmallMarks" aria-label="Small Road recent marks"></div>
+   <div class="v606-stats">
+    <div class="v606-stat v606-pick"><span>NEXT REAL P/B</span><strong id="v606SmallPick">WAIT</strong></div>
+    <div class="v606-stat"><span>HISTORICAL VOTE</span><strong id="v606SmallVote">—</strong></div>
+    <div class="v606-stat"><span>MATCHED SHOES</span><strong id="v606SmallEvidence">0</strong></div>
+    <div class="v606-stat"><span>ACCURACY (W/L)</span><strong id="v606SmallAccuracy">—</strong><small id="v606SmallWL">0W / 0L</small></div>
+   </div>
+   <div class="v606-whatif" id="v606SmallPreview">Next Player / Banker road-color previews: —</div>
+   <div class="v606-controls"><label>Matcher<select id="v606SmallMatcher"><option value="original">Original V603</option><option value="enhanced">Enhanced V603</option></select></label><label>Frequency<select id="v606SmallFrequency"><option value="more">More calls</option><option value="strict">Strict 60% vote</option></select></label></div>
+   <p class="v606-reason" id="v606SmallReason">Searching saved shoes…</p>
+   <button type="button" class="v606-reset" id="v606SmallReset">Reset Small Road Accuracy Only</button>
+  </section>
+ </div>
+ <p class="v606-disclaimer">Each AI is separate and uses only its named derived road plus comparable historical P/B outcomes. Derived RED/BLUE does not directly mean Banker/Player. Historical vote share is not a win probability. Ties push and do not count as wins or losses; WAIT is not graded. Other AI engines and saved shoes are unchanged.</p>
+</section>
 <!-- V597: second fully independent Main Road and translation AI -->
 <section id="v597SecondStation" aria-label="Second independent Main Road and translation AI">
  <div class="v597-station-title">MAIN ROAD 2 • Independent road entry</div>
@@ -891,8 +935,8 @@ body { padding-bottom: calc(240px + env(safe-area-inset-bottom)) !important; }
   <div class="v597-station-note">These buttons affect Road 2 only. Use the original controls for Main Road 1.</div>
  </div>
  <div class="analyzer" id="v597TranslationPanel">
-  <div class="analyzer-title">🔵🔴 3-Road Translation AI 2 — Historical State Matching V596</div>
-  <div class="analyzer-sub">Independent copy of Translation AI 1's original/enhanced matching methods. Reads ONLY the red/blue marks entered on Main Road 2, searching the same selected saved-shoe history. It cannot read or grade the first road panel's marks.</div>
+  <div class="analyzer-title">🔵🔴 3-Road Translation AI 2 — Position-Checked Matching V603</div>
+  <div class="analyzer-sub">Independent copy of Translation AI 1's original/enhanced methods, now requiring comparable positions within 2 derived marks (and 2 real hands when supplied). Reads ONLY red/blue marks entered on Main Road 2 and the selected saved-shoe library. It cannot read or grade the first road panel's marks.</div>
   <div class="analyzer-grid v597-four">
    <div class="analyzer-card"><span>NEXT REAL RESULT</span><strong id="v597Side">OFF</strong></div>
    <div class="analyzer-card"><span>HISTORICAL VOTE SHARE</span><strong id="v597Conf">—</strong></div>
@@ -911,10 +955,10 @@ body { padding-bottom: calc(240px + env(safe-area-inset-bottom)) !important; }
     <label>Completed real hand # (optional)<input type="number" id="v597LiveHand" min="1" max="200" inputmode="numeric" placeholder="Unknown"></label>
     <label>Most recent ACTUAL Main Road result<select id="v597LastMain"><option value="unknown">Unknown</option><option value="P">Player</option><option value="B">Banker</option></select></label>
    </div>
-   <div class="analyzer-sub">Use actual P/B context only if known, not RED / BLUE marks.</div>
+   <div class="analyzer-sub">Actual completed hand number includes ties when Ignore Ties is OFF. Match position must be within ±2 derived marks and, if supplied, ±2 real hands. Use actual P/B context only if known, not road colors.</div>
   </details>
   <div id="v597Comparison" class="analyzer-sub v597-compare">Original vs Enhanced: waiting for road input.</div>
-  <div class="analyzer-sub">The original matcher remains the default. Enhanced matching is experimental. Vote share is not a probability of winning; predictions may be WAIT.</div>
+  <div class="analyzer-sub">Original and Enhanced now both require comparable historical positions. Enhanced matching is experimental. Vote share is not a probability of winning; predictions may be WAIT.</div>
   <div id="v597Reason" class="analyzer-sub v597-reason">AI 2 OFF — switch ON to enter derived-road marks on Main Road 2.</div>
   <div id="v597Grading" class="v591-grade-row" hidden>
    <span class="v591-grade-heading">Grade AI 2's official prediction using the next ACTUAL live hand (not a road mark):</span>
@@ -1118,8 +1162,8 @@ body { padding-bottom: calc(240px + env(safe-area-inset-bottom)) !important; }
 <div class="analyzer-sub" id="kaggleLibraryNote" style="margin-top:6px">When ON, Kaggle remains available only to supported historical-library diagnostics. Sequence AI V2 and Sequence AI V2 Duplicate remain independent.</div>
 </div>
 <div class="analyzer" id="beadHistoryAiPanel" style="border-color:#547c9e">
-<div class="analyzer-title">🔵🔴 3-Road Translation AI — Historical State Matching V596</div>
-<div class="analyzer-sub">Works ONLY while the 3-Road Input switch is ON. Select Big Eye Boy, Small Road, or Cockroach Road; enter its RED/BLUE marks in the Main Road area. Matches the selected road to saved-shoe states, counting multiple matching historical positions without letting one shoe dominate. Enhanced and original matchers can be compared. Neither road colors nor historical votes guarantee the next live result.</div>
+<div class="analyzer-title">🔵🔴 3-Road Translation AI — Position-Checked Matching V603</div>
+<div class="analyzer-sub">Works ONLY while the 3-Road Input switch is ON. Select Big Eye Boy, Small Road, or Cockroach Road; enter its RED/BLUE marks in the Main Road area. Matches the selected road to saved-shoe states at comparable positions (within 2 derived marks, and within 2 actual hands when supplied). One shoe cannot dominate by repeated matches. Enhanced and original matchers can be compared. Neither road colors nor historical votes guarantee the next live result.</div>
 <div class="analyzer-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
 <div class="analyzer-card"><span>NEXT REAL RESULT</span><strong id="beadHistSide">OFF</strong></div>
 <div class="analyzer-card"><span>HISTORICAL VOTE SHARE</span><strong id="beadHistConf">—</strong></div>
@@ -1147,10 +1191,10 @@ body { padding-bottom: calc(240px + env(safe-area-inset-bottom)) !important; }
 <label style="font-size:11px;flex:1;min-width:130px">Completed real hand # (optional)<input id="v596LiveHand" type="number" min="1" max="200" placeholder="Unknown" inputmode="numeric" style="display:block;width:100%;padding:8px;background:#1b293b;color:white;border:1px solid #66819e;border-radius:7px"></label>
 <label style="font-size:11px;flex:1;min-width:130px">Most recent ACTUAL Main Road result<select id="v596LastMain" style="display:block;width:100%;padding:8px;background:#1b293b;color:white;border:1px solid #66819e;border-radius:7px"><option value="unknown">Unknown</option><option value="P">Player</option><option value="B">Banker</option></select></label>
 </div>
-<div class="analyzer-sub" style="margin-top:5px">Only use the exact live hand position if you know it. Last actual result means real P/B, not derived-road red/blue. Leave unknown when unsure.</div>
+<div class="analyzer-sub" style="margin-top:5px">Only use the actual completed live hand number if known: it counts ties when Ignore Ties is OFF. Matches require ±2 derived marks and, when known, ±2 actual hands. This stricter matching can produce more WAIT. Last actual result means real P/B, not road colors.</div>
 </details>
 <div id="v596Compare" class="analyzer-sub" style="margin-top:7px;font-weight:750">Original vs Enhanced: waiting for road input.</div>
-<div class="analyzer-sub" style="margin-top:4px">V595 original remains the default. Enhanced is experimental: held-out accuracy improved only 0.14 percentage point in More mode and did worse in Strict mode. W/L is separate for each selected method; RESET clears both. Vote share is not a win probability.</div>
+<div class="analyzer-sub" style="margin-top:4px">Original remains the default but now applies position guards. Enhanced is experimental: held-out accuracy improved only 0.14 percentage point in More mode and did worse in Strict mode. W/L is separate for each selected method; RESET clears both. Vote share is not a win probability.</div>
 <div class="analyzer-sub" id="beadHistReason" style="margin-top:7px">AI OFF — switch ON to enter one of the 3 roads.</div>
 <div id="v591ActualGrading" class="v591-grade-row" hidden>
  <span class="v591-grade-heading">Grade predicted actual live hand (not a road mark):</span>
@@ -2616,6 +2660,10 @@ function v510ModeChanged(){
     try{window.__V542_PATTERN_RESEARCH__?.onScopeChange?.()}catch(e){}
     try{window.__GEMINI_V465__?.onScopeChange?.()}catch(e){}
   },0);
+  // V607: Color buttons are intercepted in capture phase by the legacy V131
+  // handler, so new panel click listeners cannot reliably observe these taps.
+  // This existing scope-change hook is the authoritative notification.
+  try{window.__V606_AUTO_ROAD_TRANSLATORS__?.refresh?.()}catch(e){console.warn('V607 automatic translation scope refresh',e)}
 }
 window.__V510_COLOR_SCOPE__={color:v510ScopeColor,key:v510ScopeKey,raw:v510RawShoes,search:v510SearchShoes,changed:v510ModeChanged};
 function activeColorName(){ return (state.predictionLibraryMode==='combined'||!state.currentShoeColor)?'COMBINED (RED + BLACK)':state.currentShoeColor==='red'?'RED':state.currentShoeColor==='black'?'BLACK':''; }
@@ -3207,15 +3255,16 @@ function shoeMatcherCandidateScore(bead,main,hist,pos){
 function shoeMatcherScanCore(beadInput,mainInput){
   const bead=shoeMatcherNormalize(beadInput,true);
   const main=shoeMatcherNormalize(mainInput,false)||shoeMatcherMainFromBead(bead);
-  const lib=activePatternLibrary().filter(x=>x&&typeof x.sequence==='string'&&x.sequence.length>=Math.max(8,bead.length+1));
+  const lib=activePatternLibrary().filter(x=>x&&typeof x.sequence==='string'&&x.sequence.length>=Math.max(7,bead.length-1));
   if(bead.length<6)return {error:`NEED ${6-bead.length} MORE RESULT${6-bead.length===1?'':'S'}`,bead,main,libCount:lib.length};
   if(!lib.length)return {error:'NO ELIGIBLE SAVED SHOES',bead,main,libCount:0};
   const all=[];
   lib.forEach((shoe,idx)=>{
-    const hist=shoeMatcherNormalize(shoe.sequence,true);if(hist.length<bead.length+1)return;
-    const center=Math.min(hist.length-1,Math.max(bead.length,6));
-    const minPos=Math.max(6,Math.min(bead.length-4,center));
-    const maxPos=hist.length-1;
+    const hist=shoeMatcherNormalize(shoe.sequence,true);
+    // V602: compare live hand N with saved continuations at N +/- 2, not any future point in the shoe.
+    const minPos=Math.max(6,bead.length-2);
+    const maxPos=Math.min(hist.length-1,bead.length+2);
+    if(minPos>maxPos)return;
     let best=null;
     for(let pos=minPos;pos<=maxPos;pos++){
       const x=shoeMatcherCandidateScore(bead,main,hist,pos);
@@ -13645,6 +13694,7 @@ window.__V55_1_CALIBRATION__={version:'55.1',sequenceV2Untouched:true,futureDead
         try{window.__V579_PURE_THREE_ROAD__?.afterCommit?.()}catch(e){console.warn('V579 afterCommit isolated',e)}
         try{window.__V582_THREE_ROAD_DERIVED40__?.afterCommit?.()}catch(e){console.warn('V582 hybrid afterCommit isolated',e)}
         try{window.__V600_PATTERN_DISCOVERY__?.afterCommit?.()}catch(e){console.warn('V600 pattern afterCommit isolated',e)}
+        try{window.__V606_AUTO_ROAD_TRANSLATORS__?.afterCommit?.(actual)}catch(e){console.warn('V606 auto road postcommit isolated',e)}
         if(!isPreview){
           state.pp=state.bp=state.special=false;
           document.querySelectorAll('.toggle').forEach(x=>x.classList.remove('active'));
@@ -15132,14 +15182,16 @@ window.shoeMatcherCandidateScore=shoeMatcherCandidateScore=function(bead,main,hi
 window.shoeMatcherScanCore=shoeMatcherScanCore=function(beadInput,mainInput){
   const bead=shoeMatcherNormalize(beadInput,true);
   const main=shoeMatcherNormalize(mainInput,false)||shoeMatcherMainFromBead(bead);
-  const lib=activePatternLibrary().filter(x=>x&&typeof x.sequence==='string'&&x.sequence.length>=Math.max(8,bead.length+1));
+  const lib=activePatternLibrary().filter(x=>x&&typeof x.sequence==='string'&&x.sequence.length>=Math.max(7,bead.length-1));
   if(bead.length<6)return {error:`NEED ${6-bead.length} MORE RESULT${6-bead.length===1?'':'S'}`,bead,main,libCount:lib.length};
   if(!lib.length)return {error:'NO ELIGIBLE SAVED SHOES',bead,main,libCount:0};
   const all=[];
   lib.forEach((shoe,idx)=>{
-    const hist=shoeMatcherNormalize(shoe.sequence,true);if(hist.length<bead.length+1)return;
+    const hist=shoeMatcherNormalize(shoe.sequence,true);
+    const minPos=Math.max(6,bead.length-2),maxPos=Math.min(hist.length-1,bead.length+2);
+    if(minPos>maxPos)return;
     let best=null;
-    for(let pos=Math.max(6,bead.length-8);pos<hist.length;pos++){
+    for(let pos=minPos;pos<=maxPos;pos++){
       const x=shoeMatcherCandidateScore(bead,main,hist,pos);
       if(!best||x.score>best.score)best={...x,pos};
     }
@@ -21263,8 +21315,8 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
   ['3-Road Translation AI','beadHistSide'],
   ['Main Future Awareness','v277Action'],
   ['ML Trainer','mlv307Pick'],
-  ['Player Only AI V573','v566PlayerPick'],
-  ['Banker Only AI V573','v566BankerPick'],
+  ['Player Only AI V605','v566PlayerPick'],
+  ['Banker Only AI V605','v566BankerPick'],
   ['Black Big Eye + Bead Signal V512','v512Pick'],
   ['Big Eye Precision Reversal V513','v513Pick'],
  ];
@@ -22629,8 +22681,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 (function(){
 'use strict';
 if(window.__V566_SIDE_AIS__)return;
-const VER=573, PREFIX='baccarat-v573-balanced-road-v1-';
-// Relaxed RESEARCH gates: no claim of increased next-hand accuracy. Separate V573 ledgers.
+const VER=605, PREFIX='baccarat-v573-balanced-road-v1-', LEDGER_PREFIX='baccarat-v605-translation20-no-bead-v1-';
+// V605: 80% V604 roads-only historical vote + up to 20% independent
+// V596-style three-road color-tail translation vote. Translation search is
+// computed from actual live P/B history: NO manual red/blue road input.
+// Bead Plate remains entirely excluded. Preserve V573/V604 legacy ledgers.
+const TRANSLATION_WEIGHT=.20;
 const START_PB=10, MATCH_FLOOR=.64, TOP_FLOOR=.70, MIN_MATCHES=2, AGREEMENT=.70;
 const SIDE={P:{label:'Player Only AI',panel:'v566PlayerPanel',pick:'v566PlayerPick',name:'player'},
  B:{label:'Banker Only AI',panel:'v566BankerPanel',pick:'v566BankerPick',name:'banker'}};
@@ -22645,9 +22701,9 @@ const actualText=x=>x==='P'?'PLAYER':x==='B'?'BANKER':'WAIT';
 const emptyLedger=()=>({wins:0,losses:0,waits:0,ties:0,shoeWins:0,shoeLosses:0,rows:[],last:'—',lastSettled:''});
 const ledger={},pending={},inverse={};
 let indexCache=null,lastArmSig='',lastHistory='',lastInputKey='',liveEvidence=new Map();
-function save(k){try{localStorage.setItem(PREFIX+SIDE[k].name,JSON.stringify(ledger[k]))}catch(e){}}
+function save(k){try{localStorage.setItem(LEDGER_PREFIX+SIDE[k].name,JSON.stringify(ledger[k]))}catch(e){}}
 for(const k of letters){
- let obj=null;try{obj=JSON.parse(localStorage.getItem(PREFIX+SIDE[k].name)||'null')}catch(e){}
+ let obj=null;try{obj=JSON.parse(localStorage.getItem(LEDGER_PREFIX+SIDE[k].name)||'null')}catch(e){}
  ledger[k]=obj&&typeof obj==='object'?{...emptyLedger(),...obj,rows:Array.isArray(obj.rows)?obj.rows.slice(-400):[]}:emptyLedger();
  try{inverse[k]=localStorage.getItem(PREFIX+'invert-'+k)!=='0'}catch(e){inverse[k]=true}
  pending[k]=null;
@@ -22660,13 +22716,14 @@ function snap(seq){
  const main=(typeof placeRoadSequence==='function'?placeRoadSequence([...pb].map(r=>({r})),x=>x.r):[]).map(x=>({v:x.r,c:x.col,r:x.row}));
  const marks=o=>typeof deriveRoad==='function'?deriveRoad(hands,o):[];
  const places=m=>(typeof placeRoadSequence==='function'?placeRoadSequence(m.map(v=>({v})),x=>x.v):[]).map(x=>({v:x.v,c:x.col,r:x.row}));
+ // Read the exact same derived marks the translation engine uses, but never
+ // retrieve Bead Plate data or the manual road-entry stations' state.
+ const eyeMarks=marks(1),smallMarks=marks(2),roachMarks=marks(3);
  const runs=[];for(const r of pb){let x=runs[runs.length-1];if(x&&x[0]===r)x[1]++;else runs.push([r,1]);}
- return {pb,bead:seq.slice(-18),main:main.slice(-16),runs:runs.slice(-6),eye:places(marks(1)).slice(-12),small:places(marks(2)).slice(-12),roach:places(marks(3)).slice(-12),share:pb.length?pb.split('B').length-1:0,pbCount:pb.length};
-}
-function beadSim(a,b,inverted){
- const x=a.slice(-18),y=b.slice(-18),n=Math.min(x.length,y.length);if(!n)return 0;
- let eq=0;for(let i=1;i<=n;i++)if(x[x.length-i]===(inverted?flip(y[y.length-i]):y[y.length-i]))eq++;
- return eq/Math.max(x.length,y.length);
+ return {pb,main:main.slice(-16),runs:runs.slice(-6),
+  eye:places(eyeMarks).slice(-12),small:places(smallMarks).slice(-12),roach:places(roachMarks).slice(-12),
+  eyeMarks:eyeMarks.join(''),smallMarks:smallMarks.join(''),roachMarks:roachMarks.join(''),
+  share:pb.length?pb.split('B').length-1:0,pbCount:pb.length};
 }
 function roadSim(a,b,inverted=false){
  if(!a.length||!b.length)return 0;
@@ -22688,7 +22745,7 @@ function runSim(a,b,inverted){
  return z/Math.max(a.length,b.length);
 }
 function similarity(a,b,dist,inverted){
- const bead=beadSim(a.bead,b.bead,inverted),main=.65*roadSim(a.main,b.main,inverted)+.35*runSim(a.runs,b.runs,inverted);
+ const main=.65*roadSim(a.main,b.main,inverted)+.35*runSim(a.runs,b.runs,inverted);
  const eye=roadSim(a.eye,b.eye),small=roadSim(a.small,b.small),roach=roadSim(a.roach,b.roach);
  const aShare=a.pbCount?a.share/a.pbCount:.5,bShare=b.pbCount?(inverted?1-b.share/b.pbCount:b.share/b.pbCount):.5;
  const delta=Math.abs(aShare-bShare);let dom=Math.max(0,1-delta/.20);
@@ -22698,7 +22755,48 @@ function similarity(a,b,dist,inverted){
  // awards only a capped +0.02 exploratory weight; never treats it as a win probability.
  let repeatBonus=0;
  try{repeatBonus=window.__V577_ROAD_MATCH__?.assess?.(a.pb,b.pb,inverted)?.bonus||0}catch(_){}
- return .23*bead+.22*main+.12*eye+.10*small+.08*roach+.15*dom+.10*(1-.18*dist)-(inverted?.025:0)+repeatBonus;
+ // Normalize the original non-Bead weights (total 0.77) to 1.00; leave every
+ // other input, window, threshold and inversion rule unchanged.
+ return (.22*main+.12*eye+.10*small+.08*roach+.15*dom+.10*(1-.18*dist))/.77-(inverted?.025:0)+repeatBonus;
+}
+// V605: borrow ONLY the V596/V603 translation method: recent red/blue
+// suffixes, one-color tolerance, +/-2 mark-age matching, last actual Main
+// result context, and at most one historical next-hand vote per saved shoe.
+// Derived-road RED/BLUE is structural and never interpreted as P/B directly.
+function translationMatch(a,b){
+ if(typeof V596TranslationCore==='undefined'||typeof V596TranslationCore.tailMatch!=='function')return null;
+ const rhythm=s=>{let n=0;for(let i=1;i<s.length;i++)if(s[i]!==s[i-1])n++;return n};
+ let roads=0,exacts=0,quality=0;
+ for(const k of ['eyeMarks','smallMarks','roachMarks']){
+  const obs=a[k]||'',past=b[k]||'';
+  if(obs.length<6||past.length<5||Math.abs(obs.length-past.length)>2)continue;
+  const m=V596TranslationCore.tailMatch({road:past,roadCount:past.length},obs);
+  if(!m||m.len<5)continue;
+  roads++;if(!m.near&&m.exact>=5)exacts++;
+  const proximity=0.65+0.35/(1+Math.abs(obs.length-past.length)/10);
+  const consistency=1/(1+Math.abs(rhythm(obs.slice(-12))-rhythm(past.slice(-12)))*.08);
+  quality+=Math.min(1,Math.sqrt(m.quality)/16)*proximity*consistency;
+ }
+ if(!roads)return null;
+ const sameLast=a.pb.slice(-1)===b.pb.slice(-1);
+ // Similarity weight, NOT a real win probability. A single matching derived
+ // road is usable; multiple matching roads strengthen the same shoe's ONE vote.
+ return {score:(quality/3)*(sameLast?1.10:.56),roads,exact:exacts>0};
+}
+function translationVote(bestRows){
+ let p=0,b=0,pn=0,bn=0,exactShoes=0;
+ for(const row of bestRows){
+  if(row.next!=='P'&&row.next!=='B')continue;
+  if(row.exact)exactShoes++;
+  // One bounded fractional vote per distinct shoe even if all three roads
+  // matched or multiple +/-2 prefix positions matched.
+  const w=Math.max(.35,Math.min(1.25,.35+.9*Math.sqrt(Math.min(1,row.score/.34))));
+  if(row.next==='B'){b+=w;bn++}else{p+=w;pn++}
+ }
+ const n=pn+bn,share=p+b?b/(p+b):null;
+ // Same independent-shoe and exact-evidence gates used by translation V596.
+ const qualified=n>=6&&exactShoes>=3&&Math.max(pn,bn)>=4&&share!==null&&Math.abs(share-.5)>.05;
+ return {qualified,shoes:n,exactShoes,banker:bn,player:pn,share:qualified?share:null};
 }
 function libraryIndex(){
  let fp='';try{fp=typeof v534MLLibraryFingerprint==='function'?v534MLLibraryFingerprint():''}catch(e){}
@@ -22724,12 +22822,12 @@ function evidence(withInverse){
  if(hist.replace(/T/g,'').length<START_PB)return {ready:false,reason:'WAIT: needs 10 completed Player/Banker hands before matching.',total:lib.shoes.length,matched:0};
  const key=lib.signature+'|'+hist+'|'+(+withInverse);
  if(liveEvidence.has(key))return liveEvidence.get(key);
- const now=snap(hist),pos=hist.length,list=[];
+ const now=snap(hist),pos=hist.length,list=[],translationRows=[];
  for(const sh of lib.shoes){
-  // Keep the current shoe in the library, but never use its unobserved future
-  // as an independent 'historical' vote when its prefix is already known.
+  // Leave the library unchanged, but prevent the live prefix from learning
+  // its own unobserved future when the entire prefix already exists.
   if(sh.seq.startsWith(hist))continue;
-  let best=null;
+  let best=null,translationBest=null;
   for(let n=Math.max(START_PB,pos-2);n<=Math.min(pos+2,sh.seq.length-1);n++){
    const past=historicalSnap(sh,n);
    const direct=similarity(now,past,Math.abs(pos-n),false);
@@ -22739,8 +22837,19 @@ function evidence(withInverse){
    if(!best||score>best.score+1e-10||(Math.abs(score-best.score)<1e-10&&Math.abs(n-pos)<Math.abs(best.hand-pos))){
     best={score,hand:n,shoeId:sh.id,actual:inverted?flip(sh.seq[n]):sh.seq[n],inverted};
    }
+   const t=translationMatch(now,past);
+   if(t&&(!translationBest||t.score>translationBest.score+1e-10 ||
+     (Math.abs(t.score-translationBest.score)<1e-10&&Math.abs(n-pos)<Math.abs(translationBest.hand-pos)))){
+    translationBest={...t,hand:n,shoeId:sh.id};
+   }
   }
   if(best&&best.actual&&best.actual!=='T')list.push(best);
+  // The result is read only AFTER matching the historical prefix. No live
+  // next result is used in similarity, translation scoring, or ranking.
+  if(translationBest){
+   const next=sh.seq[translationBest.hand];
+   if(next==='P'||next==='B')translationRows.push({...translationBest,next});
+  }
  }
  list.sort((a,b)=>b.score-a.score||Math.abs(a.hand-pos)-Math.abs(b.hand-pos)||a.shoeId.localeCompare(b.shoeId));
  const top=list[0],matched=top?list.filter(x=>x.score>=MATCH_FLOOR&&x.score>=top.score-.16).slice(0,9):[];
@@ -22748,6 +22857,7 @@ function evidence(withInverse){
  const share=votes?b/votes:null; // fraction of historical next outcomes, NOT a live probability
  const result={ready:true,position:pos,total:lib.shoes.length,matched:votes,topScore:top?.score||0,
   topHand:top?.hand,topId:top?.shoeId,topInverted:!!top?.inverted,banker:b,player:p,share,
+  translation:translationVote(translationRows),
   suggestions:matched.map(x=>({hand:x.hand,score:+x.score.toFixed(3),next:x.actual,inverted:x.inverted,shoeId:x.shoeId})),
   reason:!top?'WAIT: no eligible saved-shoe positions.':
   votes<MIN_MATCHES?'WAIT: fewer than two comparable, distinct saved shoes.':
@@ -22757,20 +22867,25 @@ function evidence(withInverse){
  return result;
 }
 function decide(k,e){
- let side=null;const v=e.matched||0,agree=e.share;
+ let side=null;const v=e.matched||0,base=e.share;
+ // This is a vote blend, NOT a 20% win probability or a 20%-more-accurate AI.
+ // The original matching gates still apply, including minimum top similarity.
+ // Never give a weak/unqualified translation match an automatic 20% vote.
+ const translator=e.translation||{},active=!!translator.qualified&&base!=null;
+ const agree=base==null?null:active?(1-TRANSLATION_WEIGHT)*base+TRANSLATION_WEIGHT*translator.share:base;
  const eligible=e.ready&&v>=MIN_MATCHES&&e.topScore>=TOP_FLOOR;
- // Two examples cannot establish a reliable trend, but a unanimous pair is
- // shown as a low-evidence RESEARCH call. With 3+ require at least 70% agreement.
+ // Two base examples still require unanimous original agreement. Translation
+ // is confirmatory for such low-evidence calls, not a way to create one.
  const fraction=v===2?1:AGREEMENT;
  if(eligible){
   if(k==='B'&&agree>=fraction)side='B';
   else if(k==='P'&&(1-agree)>=fraction)side='P';
-  else if(k==='A'){
-   if(agree>=fraction)side='B';else if((1-agree)>=fraction)side='P';
-  }
  }
- const disagreement='WAIT: saved-shoe next results do not reach the balanced agreement gate.';
- return {...e,side,reason:side?'Historical '+v+'-shoe alignment favors '+actualText(side)+'; unvalidated research call.':e.ready&&eligible?disagreement:e.reason||'WAIT: insufficient historical agreement.',
+ const disagreement='WAIT: combined historical votes do not reach the agreement gate.';
+ const note=active?'80% roads-only / 20% three-road translation':'roads-only vote (translation evidence unqualified)';
+ return {...e,side,translationApplied:active,translationWeight:active?TRANSLATION_WEIGHT:0,
+  combinedBankerShare:agree,
+  reason:side?'Historical '+v+'-shoe alignment favors '+actualText(side)+'; '+note+'; unvalidated research call.':e.ready&&eligible?disagreement+' '+note+'.':e.reason||'WAIT: insufficient historical agreement.',
   matches:e.matched||0,shoes:e.total||0,weight:e.matched||0,
   strength:agree==null?null:k==='P'?1-agree:agree,counts:{direct:e.suggestions?.filter(x=>!x.inverted).length||0,inverted:e.suggestions?.filter(x=>x.inverted).length||0,sliding:e.suggestions?.filter(x=>x.hand!==e.position).length||0}};
 }
@@ -22780,24 +22895,25 @@ function mount(){
  host=document.createElement('div');host.id='v566SideOnlyWrap';host.setAttribute('aria-label','Player-only and Banker-only saved-shoe prediction scorecards');
  for(const k of letters){
   const meta=SIDE[k],box=document.createElement('section');box.className='v566-panel';box.id=meta.panel;
-  box.innerHTML='<div class="v566-head">'+meta.label+' • V573 Balanced</div>'+
+  box.innerHTML='<div class="v566-head">'+meta.label+' • V605 Roads + 20% Translation</div>'+
    '<div class="v566-sub">'+(k==='A'?'Can display PLAYER, BANKER or WAIT.':k==='P'?'Can display PLAYER or WAIT only.':'Can display BANKER or WAIT only.')+
-   ' Uses all five roads, shoe dominance and positions ±2. Balanced gate from hand 10; one vote per distinct saved shoe.</div>'+
+   ' Main Road + all three derived roads; 80% original roads-only vote and up to 20% translated red/blue road-history vote (if qualified). Uses comparable positions ±2 and independent saved shoes. No Bead Plate. Starts at 10 P/B hands.</div>'+ 
    '<div class="v566-pick" id="'+meta.pick+'">WAIT</div>'+
    '<div class="v566-grid"><div class="v566-cell"><span>WINS</span><b data-m="wins">0</b></div><div class="v566-cell"><span>LOSSES</span><b data-m="losses">0</b></div><div class="v566-cell"><span>ACCURACY</span><b data-m="accuracy">—</b></div></div>'+
    '<div class="v566-grid"><div class="v566-cell"><span>THIS SHOE W/L</span><b data-m="shoe">0W–0L</b></div><div class="v566-cell"><span>WAIT / TIES</span><b data-m="wait">0 / 0</b></div><div class="v566-cell"><span>MATCHED SHOES</span><b data-m="matches">0</b></div></div>'+
    '<div class="v566-note" data-m="explain">Scanning saved-shoe positions…</div>'+
    '<div class="v566-note" data-m="detail">Historical matching is being prepared.</div>'+
+   '<div class="v566-note" data-m="translation">3-Road Translation: checking independent history.</div>'+ 
    '<div class="v566-note" data-m="last">Last graded result: —</div>'+
    '<button type="button" class="v566-mode" data-m="invert">Inverted historical matching ON</button>'+
    '<button type="button" class="v566-reset">Reset '+meta.label+' Accuracy</button>'+
-   '<div class="v566-warning">Research only: broader gates increase calls, NOT proven accuracy. A tie is a push. Derived roads share Main Road information. WAIT does not count as win/loss. V573 starts fresh accuracy counters; V570 remains saved separately.</div>';
+   '<div class="v566-warning">Research only: Bead Plate has ZERO influence. 20% is a conditional vote weight, not improved accuracy or win odds. Derived roads share Main Road information. Ties push. WAIT is not a win/loss. V605 accuracy tracked independently; V573/V604 history remains saved.</div>';
   box.querySelector('.v566-mode').addEventListener('click',()=>{
    inverse[k]=!inverse[k];try{localStorage.setItem(PREFIX+'invert-'+k,inverse[k]?'1':'0')}catch(e){}
    lastArmSig='';arm(true);
   });
   box.querySelector('.v566-reset').addEventListener('click',()=>{
-   if(window.confirm('Reset only '+meta.label+' V573 accuracy? The library and other AI counts are unchanged.'))reset(k);
+   if(window.confirm('Reset only '+meta.label+' V605 accuracy? The library and other AI counts are unchanged.'))reset(k);
   });
   host.appendChild(box);
  }
@@ -22817,6 +22933,11 @@ function paint(){
   set('detail','Hand '+(d.position??'—')+'; ±2 window • '+(d.matches||0)+' independent close matches • historical next results: '+(d.banker||0)+' Banker / '+(d.player||0)+' Player'+
     (Number.isFinite(d.topScore)&&d.topHand!=null?' • closest saved shoe '+d.topId+' at hand '+d.topHand+' ('+(100*d.topScore).toFixed(1)+'% structural similarity; next '+actualText(d.suggestions?.[0]?.next)+')':'')+
     '. Match similarity and agreement are NOT live odds.');
+  const t=d.translation||{};
+  set('translation','3-Road Translation: '+(d.translationApplied?'20% ACTIVE':'0% (insufficient translation support)')+
+   ' • '+(t.shoes||0)+' independent shoe matches, '+(t.exactShoes||0)+' exact-color shoes'+
+   (t.share==null?'':' • vote '+(100*t.share).toFixed(1)+'% Banker / '+(100*(1-t.share)).toFixed(1)+'% Player')+
+   ' • no manual red/blue entry needed.');
   set('last','Last graded result: '+a.last);
   const btn=root.querySelector('[data-m="invert"]');if(btn){btn.textContent='Inverted historical matching '+(inverse[k]?'ON':'OFF');btn.setAttribute('aria-pressed',String(inverse[k]))}
  }
@@ -22829,7 +22950,7 @@ function arm(force=false){
   const calculated={};for(const mode of [...new Set(letters.map(k=>String(+inverse[k])))])calculated[mode]=evidence(mode==='1');
   for(const k of letters)pending[k]={before:r,scope:sc,ignore:ig,mode:inverse[k],decision:decide(k,calculated[String(+inverse[k])])};
   lastArmSig=key;lastHistory=r;paint();
- }catch(e){console.warn('V573 five-road arm failed',e);for(const k of letters)pending[k]=null;paint()}
+ }catch(e){console.warn('V605 side-only translation arm failed',e);for(const k of letters)pending[k]=null;paint()}
 }
 function settle(actual){
  if(!['P','B','T'].includes(actual))return;
@@ -22878,9 +22999,9 @@ function boot(){
 window.__V566_SIDE_AIS__={version:VER,ready:false,arm,settle,afterCommit,historyChanged,reset,
  stats:k=>SIDE[k]?{...ledger[k],pending:pending[k]}:null,
  signal:k=>SIDE[k]?pending[k]?.decision:null,
- mode:k=>SIDE[k]?{sliding:true,inverted:inverse[k],ignoreTies:ignore(),fiveRoad:true}:null,
+ mode:k=>SIDE[k]?{sliding:true,inverted:inverse[k],ignoreTies:ignore(),mainRoad:true,bigEye:true,smallRoad:true,cockroachRoad:true,beadPlate:false,translationWeightMax:TRANSLATION_WEIGHT,translationActive:!!pending[k]?.decision?.translationApplied}:null,
  inspect:()=>({version:VER,libraryShoes:libraryIndex().shoes.length,evidenceOn:current(),sideDecisions:Object.fromEntries(letters.map(k=>[k,pending[k]?.decision||null]))}),
- independentLedgers:true,preResultGrading:true,oneVotePerHistoricalShoe:true,originalLibraryUnmodified:true,noGuarantee:true};
+ independentLedgers:true,preResultGrading:true,oneVotePerHistoricalShoe:true,originalLibraryUnmodified:true,beadPlateInfluence:false,translationInfluenceMax:TRANSLATION_WEIGHT,translationIndependentOfManualRoadMode:true,noGuarantee:true};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,180),{once:true});else setTimeout(boot,180);
 })();
 </script>
@@ -23811,6 +23932,15 @@ const V596TranslationCore = (function(){
   for(const r of data){const a=r.road.slice(-4),b=r.road.slice(-5);if(!by4.has(a))by4.set(a,[]);by4.get(a).push(r);if(!by5.has(b))by5.set(b,[]);by5.get(b).push(r)}
   return {by4,by5};
  }
+ // V603: a similar color tail from a far-away shoe position is not a
+ // comparable state. Match derived-mark age first; use real hand +/-2 when
+ // the operator provided a trustworthy completed-hand number.
+ function positionOK(record,markCount,liveHand){
+  if(!record||!Number.isInteger(markCount)||!Number.isFinite(record.roadCount))return false;
+  if(Math.abs(record.roadCount-markCount)>2)return false;
+  if(Number.isInteger(liveHand)&&liveHand>0&&Math.abs(record.hand-liveHand)>2)return false;
+  return true;
+ }
  function tailMatch(record,observed){
   const lim=Math.min(16,observed.length,record.roadCount);let exact=0;
   for(let k=lim;k>=5;k--){if(record.road.endsWith(observed.slice(-k))){exact=k;break}}
@@ -23834,6 +23964,7 @@ const V596TranslationCore = (function(){
   const lastMain=['P','B'].includes(opts?.lastMain)?opts.lastMain:null;
   const excluded=opts?.excludedShoe;
   for(const r of candidates){
+   if(!positionOK(r,n,liveHand))continue;
    if(excluded!==undefined && r.shoe===excluded)continue;
    const match=tailMatch(r,observed);if(!match)continue;
    let quality=match.quality;
@@ -23873,7 +24004,7 @@ const V596TranslationCore = (function(){
   const qualifying=used>=6 && exactShoes>=3 && supporters>=4 && side!==null && (frequency==='strict'?conf>=0.60:conf>0.50);
   return {side:qualifying?side:null,conf,evidence:used,pn,bn,exactShoes,nearShoes:used-exactShoes,qualified:qualifying};
  }
- return {buildBuckets,evaluate,tailMatch};
+ return {buildBuckets,evaluate,tailMatch,positionOK};
 })();
 
 </script>
@@ -23903,12 +24034,12 @@ function set(id,v){const e=$(id);if(e)e.textContent=v;}
 function clearPending(){d.pending=null;latest=null;save();}
 function modePickKey(){return `${d.road}|${d.marks[d.road].join('')}`;}
 function rawShoes(){try{return typeof v510SearchShoes==='function' ? (v510SearchShoes()||[]) : []}catch(e){return []}}
-function pbOf(sh){const a=typeof sh==='string'?sh:(sh?.sequence||sh?.seq||sh?.results||'');return String(a||'').toUpperCase().replace(/[^PBT]/g,'').replace(/T/g,'')}
+function pbOf(sh){const a=typeof sh==='string'?sh:(sh?.sequence||sh?.seq||sh?.results||'');return String(a||'').toUpperCase().replace(/[^PBT]/g,'')}
 function libraryKey(shoes){
  let hash=2166136261;
  for(const sh of shoes){const s=pbOf(sh);for(let i=0;i<s.length;i++)hash=Math.imul(hash^s.charCodeAt(i),16777619)}
  let color='combined';try{color=typeof v510ScopeKey==='function'?v510ScopeKey():color}catch(e){}
- return `${d.road}|${color}|${shoes.length}|${hash>>>0}`;
+ return `${d.road}|${color}|${(typeof v452IgnoreTies==='function'&&v452IgnoreTies())?'no-ties':'with-ties'}|${shoes.length}|${hash>>>0}`;
 }
 function buildIndex(){
  const source=rawShoes(),key=libraryKey(source);
@@ -23918,15 +24049,15 @@ function buildIndex(){
  for(const sh of source){
   const seq=pbOf(sh);if(seq.length<8||seen.has(seq))continue;
   seen.add(seq);const si=distinct++;
-  const hands=[];let lastMarkCount=0,roadAge=0;
+  const hands=[];let lastMarkCount=0,roadAge=0,lastPB=null;
   // Every row is strictly PRE-RESULT: a derived state from the first j actual
   // hands votes only for the actual j+1 outcome, not for a future derived color.
   for(let j=1;j<seq.length;j++){
-   hands.push({r:seq[j-1]});
+   hands.push({r:seq[j-1]});if(seq[j-1]==='P'||seq[j-1]==='B')lastPB=seq[j-1];
    let marks=[];try{marks=deriveRoad(hands,offset)}catch(e){continue}
    roadAge=marks.length>lastMarkCount?0:roadAge+1;lastMarkCount=marks.length;
-   if(marks.length<5)continue;
-   data.push({shoe:si,road:marks.join(''),next:seq[j],roadCount:marks.length,hand:j,age:roadAge,lastMain:seq[j-1]});
+   if(marks.length<5||seq[j]==='T')continue;
+   data.push({shoe:si,road:marks.join(''),next:seq[j],roadCount:marks.length,hand:j,age:roadAge,lastMain:lastPB});
   }
  }
  indexCache={key,data,buckets:V596TranslationCore.buildBuckets(data),unique:distinct,available:source.length};
@@ -23938,6 +24069,7 @@ function originalVote(){
  if(n<6)return {side:null,conf:0,evidence:0,library:idx,reason:`${types[d.road].name}: ${n} marks entered • need at least 6 for a road-history search.`};
  const best=new Map();
  for(const record of idx.data){
+  if(!V596TranslationCore.positionOK(record,n,d.liveHand?Number(d.liveHand):null))continue;
   const max=Math.min(16,n,record.roadCount);let length=0;
   for(let k=max;k>=5;k--){if(record.road.endsWith(observed.slice(-k))){length=k;break}}
   if(length<5)continue;
@@ -24112,8 +24244,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  function current(){return d.marks[d.road]}
  function key(){return `${d.session}|${d.road}|${current().join('')}`}
  function rawShoes(){try{return typeof v510SearchShoes==='function'?(v510SearchShoes()||[]):[]}catch(_){return []}}
- function pbOf(sh){const a=typeof sh==='string'?sh:(sh?.sequence||sh?.seq||sh?.results||'');return String(a||'').toUpperCase().replace(/[^PBT]/g,'').replace(/T/g,'')}
- function libraryKey(shoes){let h=2166136261;for(const sh of shoes){const seq=pbOf(sh);for(let i=0;i<seq.length;i++)h=Math.imul(h^seq.charCodeAt(i),16777619)}let scope='combined';try{scope=typeof v510ScopeKey==='function'?v510ScopeKey():scope}catch(_){}return `${d.road}|${scope}|${shoes.length}|${h>>>0}`}
+ function pbOf(sh){const a=typeof sh==='string'?sh:(sh?.sequence||sh?.seq||sh?.results||'');return String(a||'').toUpperCase().replace(/[^PBT]/g,'')}
+ function libraryKey(shoes){let h=2166136261;for(const sh of shoes){const seq=pbOf(sh);for(let i=0;i<seq.length;i++)h=Math.imul(h^seq.charCodeAt(i),16777619)}let scope='combined';try{scope=typeof v510ScopeKey==='function'?v510ScopeKey():scope}catch(_){}return `${d.road}|${scope}|${(typeof v452IgnoreTies==='function'&&v452IgnoreTies())?'no-ties':'with-ties'}|${shoes.length}|${h>>>0}`}
  function buildIndex(){
   const source=rawShoes(),k=libraryKey(source);
   if(k===indexCache.key)return indexCache;
@@ -24121,13 +24253,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   for(const shoe of source){
    const seq=pbOf(shoe);if(seq.length<8||seen.has(seq))continue;
    seen.add(seq);const si=distinct++;
-   const hands=[];let lastMarkCount=0,roadAge=0;
+   const hands=[];let lastMarkCount=0,roadAge=0,lastPB=null;
    for(let j=1;j<seq.length;j++){
-    hands.push({r:seq[j-1]});let marks=[];
+    hands.push({r:seq[j-1]});if(seq[j-1]==='P'||seq[j-1]==='B')lastPB=seq[j-1];let marks=[];
     try{marks=deriveRoad(hands,offset)}catch(_){continue}
     roadAge=marks.length>lastMarkCount?0:roadAge+1;lastMarkCount=marks.length;
-    if(marks.length<5)continue;
-    data.push({shoe:si,road:marks.join(''),next:seq[j],roadCount:marks.length,hand:j,age:roadAge,lastMain:seq[j-1]});
+    if(marks.length<5||seq[j]==='T')continue;
+    data.push({shoe:si,road:marks.join(''),next:seq[j],roadCount:marks.length,hand:j,age:roadAge,lastMain:lastPB});
    }
   }
   indexCache={key:k,data,buckets:V596TranslationCore.buildBuckets(data),unique:distinct,available:source.length};
@@ -24139,6 +24271,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   if(n<6)return {side:null,conf:0,evidence:0,library:idx,reason:`${types[d.road].name}: ${n} marks entered on Main Road 2; need at least 6.`};
   const best=new Map();
   for(const record of idx.data){
+   if(!V596TranslationCore.positionOK(record,n,d.liveHand?Number(d.liveHand):null))continue;
    const max=Math.min(16,n,record.roadCount);let length=0;
    for(let k=max;k>=5;k--){if(record.road.endsWith(observed.slice(-k))){length=k;break}}
    if(length<5)continue;
@@ -24314,6 +24447,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #v600PatternDiscovery .v600-sub{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;margin-top:9px;font-weight:700}
 #v600PatternDiscovery .v600-reason{margin-top:7px;padding:9px;background:#213e54;border-radius:8px;overflow-wrap:anywhere}
 #v600PatternDiscovery #v600Reset{margin-top:10px;padding:10px;border-radius:9px;border:1px solid #80abc7;background:#285b74;color:white;font-weight:800;width:100%;touch-action:manipulation}
+#v600PatternDiscovery #v602RunAudit{margin-top:7px;padding:9px;border-radius:9px;border:1px solid #78909b;background:#243b50;color:#eaf5fb;font-weight:750;width:100%;touch-action:manipulation}#v600PatternDiscovery #v602RunAudit:disabled{opacity:.55}
 #v600PatternDiscovery .v600-foot{font-size:10px;margin-top:9px;opacity:.83}
 @media(max-width:420px){#v600PatternDiscovery .v600-panel strong{font-size:20px}#v600PatternDiscovery .v600-stats b{font-size:16px}}
 
@@ -24351,10 +24485,17 @@ function motif(p){if(p.length<4)return 'BUILDING HISTORY';const q=p.slice(-8);co
 function compileOne(sh){let sq=String(typeof sh==='string'?sh:(sh?.sequence||sh?.seq||'')).toUpperCase().replace(/[^PBT]/g,'');
  const p=PB(sq);if(p.length<13||index.seen.has(p))return;
  index.seen.add(p);index.shoes++;
- // The historical outcome at index n is stored separately, never in features built from prefix [0,n).
+ // V602: record exact original bead chronology BEFORE each historical next P/B.
+ // Extra T-prefix snapshots are allowed in tie-aware mode, but every saved shoe
+ // still has at most one vote at decision time.
+ const afterNth=[0];for(let j=0;j<sq.length;j++)if(sq[j]==='P'||sq[j]==='B')afterNth.push(j+1);
  for(let n=10;n<p.length;n++){
-  const f=features(p.slice(0,n));const row={n,prefix:p.slice(0,n),next:p[n],tail:f.tail,road:f.road,run:f.run,trend:f.trend,shoe:index.shoes,full:p};
-  let a=index.byN.get(n);if(!a){a=[];index.byN.set(n,a)}a.push(row);index.contexts++;
+  const f=features(p.slice(0,n)), start=afterNth[n], nextPosition=afterNth[n+1]-1;
+  for(let end=start;end<=nextPosition;end++){
+   if(end>start&&sq[end-1]!=='T')break;
+   const rawPrefix=sq.slice(0,end),row={n,prefix:p.slice(0,n),rawTail:rawPrefix.slice(-16),next:p[n],tail:f.tail,road:f.road,run:f.run,trend:f.trend,shoe:index.shoes,full:p};
+   let a=index.byN.get(n);if(!a){a=[];index.byN.set(n,a)}a.push(row);index.contexts++;
+  }
  }
 }
 function scheduleBuild(){const key=fingerprint();if(index.key===key&&(index.ready||index.building))return;
@@ -24377,34 +24518,42 @@ function similarity(live,old,inv){const pb=weightedString(live.tail,old.tail,inv
  const run=1-Math.min(1,Math.abs(live.run-old.run)/7);
  const trend=1-Math.min(1,Math.abs(live.trend-(inv?1-old.trend:old.trend))/.60);
  const position=1-Math.min(1,Math.abs(live.n-old.n)/3);
- return {score:.61*pb+.25*derived+.075*run+.04*trend+.025*position,pb,derived};
+ // V602: OFF means ties matter in bead context; ON retains the original P/B-only scorer.
+ const tieAware=!v452IgnoreTies();
+ const raw=tieAware?weightedString(live.rawTail,old.rawTail,inv):.5;
+ const score=(tieAware?.47:.61)*pb+(tieAware?.14*raw:0)+.25*derived+.075*run+.04*trend+.025*position;
+ return {score,pb,derived,raw,tieAware};
 }
-function decide(p,excludedFull=''){const n=p.length, key=p+'|'+index.key+'|'+(index.ready?'ready':'building')+'|'+excludedFull;if(scoreCache.key===key)return scoreCache.result;
+function decide(p,excludedFull='',rawInput=p){const n=p.length,raw=String(rawInput||p).toUpperCase().replace(/[^PBT]/g,''),key=p+'|'+raw+'|'+index.key+'|'+(index.ready?'ready':'building')+'|'+excludedFull;if(scoreCache.key===key)return scoreCache.result;
  let result={pick:null,lean:null,qualified:false,n,mode:'WAIT',matches:0,support:0,share:0,best:0,motif:motif(p),reason:'',coverage:index.contexts,library:index.shoes,matchedShoes:0,replay:0};
  if(n<10){result.reason=`Start after 10 decided Player/Banker hands (${n}/10).`;scoreCache={key,result};return result}
  if(!index.ready){result.reason=`Indexing saved shoes ${index.progress}…`;scoreCache={key,result};return result}
- const f=features(p);f.n=n;const byShoe=new Map();
+ const f=features(p);f.n=n;f.rawTail=raw.slice(-16);const byShoe=new Map(),replaySkipped=new Set();
  for(let pos=n-2;pos<=n+2;pos++){
   const arr=index.byN.get(pos);if(!arr)continue;
-  for(const a of arr){if(excludedFull&&a.full===excludedFull)continue;let winner=null;
+  for(const a of arr){if(excludedFull&&a.full===excludedFull)continue;
+   // A saved shoe containing the entire live prefix can leak its next result.
+   // Do not promote that replay into a supposedly independent prediction.
+   if(!excludedFull&&a.full.startsWith(p)){replaySkipped.add(a.shoe);continue}
+   let winner=null;
    for(const inv of [false,true]){const v=similarity(f,a,inv);if(!winner||v.score>winner.score)winner={...v,inv,next:inv?FLIP(a.next):a.next,shoe:a.shoe,n:a.n,replay:a.full.startsWith(p),ref:a.prefix}}
    if(!winner||winner.score<.665)continue;
    const previous=byShoe.get(a.shoe);if(!previous||winner.score>previous.score)byShoe.set(a.shoe,winner);
   }
  }
  const matches=[...byShoe.values()].sort((a,b)=>b.score-a.score).slice(0,16);
- if(!matches.length){result.reason='No sufficiently similar independent saved shoe contexts near this hand position.';scoreCache={key,result};return result}
+ if(!matches.length){result.reason='No sufficiently similar independent saved shoe contexts near this hand position.'+(replaySkipped.size?' '+replaySkipped.size+' full-prefix replay shoe(s) excluded.':'');result.replayRejected=replaySkipped.size;scoreCache={key,result};return result}
  let votes={P:0,B:0};for(const a of matches){const wt=Math.pow(Math.max(.03,a.score-.56),1.2);votes[a.next]+=wt}
  const total=votes.P+votes.B;const preferred=votes.B>=votes.P?'B':'P';
  const share=total?votes[preferred]/total:.5, count=matches.filter(x=>x.next===preferred).length;
  result={...result,lean:preferred,matchedShoes:matches.length,matches:matches.length,support:count,share,best:matches[0].score,
-   replay:matches.filter(x=>x.replay).length,
+   replay:matches.filter(x=>x.replay).length,replayRejected:replaySkipped.size,
    qualified:matches.length>=6&&count>=4&&share>=.60&&matches[0].score>=.76,
    mode:'HISTORICAL NEIGHBOR VOTE',
    reason:'Matches '+matches.length+' independent shoes • '+count+' favor '+name(preferred)+' • strongest similarity '+fmt(matches[0].score)+'.',
    details:matches.slice(0,4).map(x=>`${x.next}${x.inv?' (inverted)':''} ${fmt(x.score)} @ ${x.n}`).join(' · ')};
  result.pick=result.qualified?preferred:null;
- if(result.replay)result.reason+=' '+result.replay+' matching reference(s) contain the entire live prefix (replay/leakage risk).';
+ if(result.replayRejected)result.reason+=' '+result.replayRejected+' full-prefix replay shoe(s) excluded to prevent leakage.';
  if(!result.qualified)result.reason+=' Signal WAIT: agreement gate not met.';
  // These numbers describe similarity/votes, not the probability of winning.
  scoreCache={key,result};return result;
@@ -24416,16 +24565,29 @@ function mount(){const anchor=document.querySelector('.app > .topbar')||document
   <div class="v600-main"><div class="v600-panel"><small>EXPERIMENTAL NEXT HAND</small><strong id="v600Pick">WAIT</strong><small id="v600Mode">Requires 10 decided hands</small></div><div class="v600-panel"><small>RESEARCH LEAN</small><strong id="v600Lean">—</strong><small id="v600Pattern">Building history</small></div></div>
   <div class="v600-stats"><div><small>WINS</small><b id="v600Wins">0</b></div><div><small>LOSSES</small><b id="v600Losses">0</b></div><div><small>ACCURACY</small><b id="v600Accuracy">—</b></div><div><small>COVERAGE</small><b id="v600Coverage">—</b></div></div>
   <div class="v600-sub"><span id="v600Scope">Library: loading</span><span id="v600Support">Agreement: —</span></div>
-  <div class="v600-reason" id="v600Reason">Loading historical contexts.</div><div class="v600-audit" id="v600Audit">Held-out research check on 40 saved shoes: selective matches 173W–191L (47.5% on 364 calls); always-Banker on those same calls 179W–185L (49.2%). No predictive advantage demonstrated.</div><div class="v600-muted" id="v600Comparisons">Research lean: 0W–0L • Always-Banker baseline: 0W–0L</div><div class="v600-muted" id="v600Last">Last result: —</div>
-  <button id="v600Reset" type="button">Reset Pattern AI Accuracy Only</button>
-  <div class="v600-foot">Independent research model. One vote per unique shoe; hand position ±2; regular + inverted patterns; live results never used before settlement. Roads are derived from the same P/B results, not independent evidence. Similarity and agreement are NOT probabilities or proof of a betting advantage. Held-out audit tested the bundled library, not any future live shoe. WAIT is appropriate when evidence is weak.</div>`;
+  <div class="v600-reason" id="v600Reason">Loading historical contexts.</div><div class="v600-audit" id="v600Audit">Prior V600 test (before these fixes): 173W–191L (47.5% on 364 calls), versus always-Banker 179W–185L (49.2%). V602 results are unverified on your own saved library; no betting edge established.</div><div class="v600-muted" id="v600Comparisons">Research lean: 0W–0L • Always-Banker baseline: 0W–0L</div><div class="v600-muted" id="v600Last">Last result: —</div>
+  <button id="v600Reset" type="button">Reset Pattern AI Accuracy Only</button><button id="v602RunAudit" type="button">Run 8-Shoe Held-Out Research Test</button>
+  <div class="v600-foot">Independent research model. One vote per unique shoe; hand position ±2; full-prefix replay candidates excluded; tie-aware bead chronology when Ignore Ties is OFF; live results never used before settlement. Roads are derived from the same P/B results, not independent evidence. Similarity and agreement are NOT probabilities or proof of a betting advantage. The prior V600 audit does not validate the adjusted V602 matcher. WAIT is appropriate when evidence is weak.</div>`;
  anchor.appendChild(el);
  $('v600Enabled')?.addEventListener('change',e=>{ledger.enabled=!!e.target.checked;store(true);arm(true)});
  $('v600Reset')?.addEventListener('click',()=>{if(!confirm('Reset ONLY Pattern Discovery AI accuracy and comparisons? Saved shoes and other AIs stay untouched.'))return;const on=ledger.enabled;Object.assign(ledger,newLedger());ledger.enabled=on;scoreCache.key='';store(true);arm(true)});
+ // V602: optional read-only test on actual device library, not an implied win-rate promise.
+ $('v602RunAudit')?.addEventListener('click',()=>{
+  const btn=$('v602RunAudit');if(btn)btn.disabled=true;
+  put('v600Audit','Running held-out research check on your saved shoes (no predictions are graded)...');
+  setTimeout(()=>{try{
+   const r=auditHeldout(8,5);
+   if(r.error){put('v600Audit',r.error);return}
+   if(!r.sampledShoes){put('v600Audit','No suitable saved shoes (at least 30 decided P/B hands) to evaluate.');return}
+   const a=r.official,b=r.bankerOnCalls;
+   const pct=v=>v==null?'—':(v*100).toFixed(1)+'%';
+   put('v600Audit',`V602 held-out • ${r.sampledShoes} saved shoes • ${r.decisions} pre-result checkpoints • historical-matcher ${a.wins}W–${a.losses}L (${pct(a.accuracy)}) • calls ${pct(a.coverage)} • Banker on same calls ${b.wins}W–${b.losses}L (${pct(b.accuracy)}). Small sample; no betting edge established.`);
+  }catch(e){put('v600Audit','Research check failed: '+(e?.message||String(e)))}finally{if(btn)btn.disabled=false;scoreCache.key='';}},30);
+ });
  return true;
 }
 function put(id,value){const el=$(id);if(el)el.textContent=value}
-function paint(){if(!mount())return;const p=PB(RAW()),r=ledger.pending?.result||decide(p),graded=ledger.wins+ledger.losses,total=graded+ledger.waits;
+function paint(){if(!mount())return;const p=PB(RAW()),r=ledger.pending?.result||decide(p,'',RAW()),graded=ledger.wins+ledger.losses,total=graded+ledger.waits;
  const shown=ledger.enabled?r.pick:null;
  put('v600Pick',name(shown));const e=$('v600Pick');if(e)e.dataset.side=shown||'WAIT';
  put('v600Lean',name(ledger.enabled?r.lean:null));put('v600Pattern',r.motif);
@@ -24433,7 +24595,7 @@ function paint(){if(!mount())return;const p=PB(RAW()),r=ledger.pending?.result||
  put('v600Wins',ledger.wins);put('v600Losses',ledger.losses);
  put('v600Accuracy',graded?fmt(ledger.wins/graded):'—');put('v600Coverage',total?fmt(graded/total):'—');
  const scope=state?.predictionLibraryMode==='selected'&&['red','black'].includes(state?.currentShoeColor)?state.currentShoeColor.toUpperCase():'COMBINED';
- put('v600Scope',`${index.ready?index.shoes:'Indexing…'} unique shoes • ${scope} • ties ${v452IgnoreTies?.()?'ignored':'excluded only from P/B motifs'}`);
+ put('v600Scope',`${index.ready?index.shoes:'Indexing…'} unique shoes • ${scope} • ties ${v452IgnoreTies?.()?'ignored':'used in bead matching'}`);
  put('v600Support',`${r.matchedShoes||0} matches • ${r.support||0} agree • ${r.matchedShoes?fmt(r.share):'—'} vote share`);
  put('v600Reason',ledger.enabled?r.reason:'Pattern AI OFF — new results are not graded.');
  put('v600Comparisons',`Research lean: ${ledger.leanWins}W–${ledger.leanLosses}L • Always-Banker baseline (same eligible hands): ${ledger.bankerWins}W–${ledger.bankerLosses}L • This shoe ${ledger.shoeWins}W–${ledger.shoeLosses}L`);
@@ -24443,7 +24605,7 @@ function arm(force=false){const raw=RAW(),pb=PB(raw),sig=raw+'|'+fingerprint()+'
  if(!force&&ledger.pending?.signature===sig){paint();return ledger.pending?.result}
  if(fingerprint()!==index.key)scheduleBuild();
  if(ledger.pending?.hold && ledger.pending?.pb===pb && ledger.pending.enabled===ledger.enabled){ledger.pending.signature=sig;lastRaw=raw;paint();return ledger.pending.result}
- const result=decide(pb);
+ const result=decide(pb,'',raw);
  ledger.pending={pb,raw,signature:sig,shoe:state?.hands?.[0]?.ts||0,result,
   pick:ledger.enabled?result.pick:null,lean:ledger.enabled?result.lean:null,enabled:ledger.enabled,hold:false};
  lastRaw=raw;store();paint();return result;
@@ -24484,15 +24646,19 @@ function historyChanged(){const raw=RAW(),before=lastRaw;
 // Deterministic subsampling makes this fast; no accuracy claim until a real benchmark is run.
 function auditHeldout(maxShoes=24,step=3){
  if(!index.ready)return {error:'Library index still building'};
- const all=source().map(sh=>PB(sh?.sequence||sh?.seq||sh)).filter(p=>p.length>=30);
- const unique=[...new Set(all)],limit=Math.max(1,Math.min(40,Math.trunc(maxShoes)||24));
- const spacing=Math.max(1,Math.floor(unique.length/limit));
+ const unique=new Map();for(const sh of source()){
+  const raw=String(typeof sh==='string'?sh:sh?.sequence||sh?.seq||'').toUpperCase().replace(/[^PBT]/g,''),pb=PB(raw);
+  if(pb.length>=30&&!unique.has(pb))unique.set(pb,raw);
+ }
+ const records=[...unique.entries()],limit=Math.max(1,Math.min(40,Math.trunc(maxShoes)||24));
+ const spacing=Math.max(1,Math.floor(records.length/limit));
  let shoes=0,decisions=0,w=0,l=0,waits=0,leanW=0,leanL=0,baseW=0,baseL=0,calledB=0,calledP=0;
  const perShoe=[];
- for(let i=0;i<unique.length&&shoes<limit;i+=spacing){
-  const full=unique[i];let sw=0,sl=0;
+ for(let i=0;i<records.length&&shoes<limit;i+=spacing){
+  const [full,raw]=records[i];let sw=0,sl=0,pbIndex=0,afterNth=[0];
+  for(let j=0;j<raw.length;j++)if(raw[j]==='P'||raw[j]==='B')afterNth.push(j+1);
   for(let n=10;n<full.length-1;n+=Math.max(1,step)){
-   const a=decide(full.slice(0,n),full),actual=full[n];decisions++;
+   const a=decide(full.slice(0,n),full,raw.slice(0,afterNth[n])),actual=full[n];decisions++;
    if(actual==='B')baseW++;else baseL++;
    if(a.lean){if(a.lean===actual)leanW++;else leanL++}
    if(a.pick){if(actual==='B')calledB++;else calledP++;if(a.pick===actual){w++;sw++}else{l++;sl++}}
@@ -24502,10 +24668,10 @@ function auditHeldout(maxShoes=24,step=3){
  }
  scoreCache.key='';
  return {sampledShoes:shoes,decisions,official:{wins:w,losses:l,waits,accuracy:w+l?w/(w+l):null,coverage:decisions?(w+l)/decisions:0},
-   lean:{wins:leanW,losses:leanL,accuracy:leanW+leanL?leanW/(leanW+leanL):null},
-   banker:{wins:baseW,losses:baseL,accuracy:baseW+baseL?baseW/(baseW+baseL):null},bankerOnCalls:{wins:calledB,losses:calledP,accuracy:calledB+calledP?calledB/(calledB+calledP):null},
-   method:'Whole tested shoe excluded from lookup; each test uses historical positions n±2 and only prior P/B context; stride '+step,
-   perShoe};
+  lean:{wins:leanW,losses:leanL,accuracy:leanW+leanL?leanW/(leanW+leanL):null},
+  banker:{wins:baseW,losses:baseL,accuracy:baseW+baseL?baseW/(baseW+baseL):null},bankerOnCalls:{wins:calledB,losses:calledP,accuracy:calledB+calledP?calledB/(calledB+calledP):null},
+  method:'Whole tested shoe excluded from lookup; ties never peeked before cutoff; position n±2; stride '+step,
+  perShoe};
 }
 function boot(){if(!mount()){setTimeout(boot,200);return}store();scheduleBuild();arm(true);
  for(const btn of ['undoBtn','clearBtn','sampleBtn'])$(btn)?.addEventListener('click',()=>setTimeout(historyChanged,300));
@@ -24514,10 +24680,227 @@ function boot(){if(!mount()){setTimeout(boot,200);return}store();scheduleBuild()
  // Low-frequency signature check detects color/tie/library import changes without altering other engines.
  setInterval(()=>{if(index.key!==fingerprint()){scheduleBuild();ledger.pending=null;scoreCache.key='';arm(true)}else if(RAW()!==lastRaw){historyChanged()}},2200);
 }
-window.__V600_PATTERN_DISCOVERY__={version:600,decide,auditHeldout,arm,settle,afterCommit,historyChanged,paint,reset:()=>{$('v600Reset')?.click()},indexStats:()=>({ready:index.ready,shoes:index.shoes,contexts:index.contexts,progress:index.progress}),stats:()=>({...ledger,rows:ledger.rows.slice(-15)}),independent:true,readonlyLibrary:true};
+window.__V600_PATTERN_DISCOVERY__={version:602,decide,auditHeldout,arm,settle,afterCommit,historyChanged,paint,reset:()=>{$('v600Reset')?.click()},indexStats:()=>({ready:index.ready,shoes:index.shoes,contexts:index.contexts,progress:index.progress}),stats:()=>({...ledger,rows:ledger.rows.slice(-15)}),independent:true,readonlyLibrary:true};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
 </script>
+<style id="v606-auto-translation-style">
+#v606AutoTranslation{margin:10px 0 12px;color:#f0f4f9}
+#v606AutoTranslation .v606-head{font-size:15px;font-weight:900;letter-spacing:.35px;color:#b8d9ff;padding:4px 2px}
+#v606AutoTranslation .v606-intro,#v606AutoTranslation .v606-disclaimer{font-size:11px;line-height:1.5;color:#b0becd;margin:5px 2px 9px}
+#v606AutoTranslation .v606-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#v606AutoTranslation .v606-panel{padding:12px;border-radius:13px;border:1px solid #567493;background:#17212e;min-width:0}
+#v606AutoTranslation .v606-title{font-size:14px;font-weight:900;letter-spacing:.2px}
+#v606AutoTranslation .v606-sub{font-size:11px;color:#aec5d7;margin:6px 0;line-height:1.4}
+#v606AutoTranslation .v606-marks{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-height:25px;margin:9px 0}
+#v606AutoTranslation .v606-dot{display:inline-block;width:15px;height:15px;flex:none;border-radius:50%;border:3px solid #ea5553;background:transparent}
+#v606AutoTranslation .v606-dot.blue{border-color:#6297ff}
+#v606AutoTranslation .v606-dot-placeholder{font-size:11px;color:#8ba0b7}
+#v606AutoTranslation .v606-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#v606AutoTranslation .v606-stat{border:1px solid #35495e;background:#202e40;padding:8px 7px;border-radius:9px;min-width:0}
+#v606AutoTranslation .v606-stat span{display:block;color:#a7bed2;font-size:9px;font-weight:800;margin-bottom:3px}
+#v606AutoTranslation .v606-stat strong{display:block;font-size:18px;line-height:1.2;overflow-wrap:anywhere}
+#v606AutoTranslation .v606-stat small{display:block;font-size:11px;color:#d9e8f2}
+#v606AutoTranslation .v606-pick strong.player{color:#83a9ff}
+#v606AutoTranslation .v606-pick strong.banker{color:#ff8481}
+#v606AutoTranslation .v606-whatif{font-size:11px;color:#d2deeb;margin-top:9px;line-height:1.45}
+#v606AutoTranslation .v606-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+#v606AutoTranslation .v606-controls label{flex:1;min-width:105px;font-size:10px;font-weight:750;color:#c6d6e9}
+#v606AutoTranslation select{display:block;width:100%;max-width:100%;margin-top:4px;padding:8px 4px;border:1px solid #7089a4;border-radius:7px;background:#26394c;color:white;font-size:12px}
+#v606AutoTranslation .v606-reason{font-size:11px;color:#b6c9db;line-height:1.4;min-height:30px;margin:9px 0}
+#v606AutoTranslation .v606-reset{background:#283c52;border:1px solid #6c859b;border-radius:8px;color:#e8eff9;font-size:11px;padding:8px 11px;cursor:pointer}
+@media(max-width:650px){#v606AutoTranslation .v606-panels{grid-template-columns:1fr}}
+</style>
+
+<script id="v606-auto-translation-runtime">
+/* V606: auto Big Eye & Small Road standalone read-only translation (V596/V603 matcher). */
+(function(){
+ 'use strict';
+ if(window.__V606_AUTO_ROAD_TRANSLATORS__)return;
+ const VER=607, STORE='baccarat-v606-automatic-eye-small-v1';
+ const names={eye:'Big Eye Boy',small:'Small Road'},offsets={eye:1,small:2},keys=['eye','small'];
+ const $=id=>document.getElementById(id);
+ const label=k=>k==='eye'?'Eye':'Small';
+ const text=(id,value)=>{const el=$(id);if(el&&el.textContent!==String(value))el.textContent=String(value)};
+ const history=()=>Array.isArray(window.state?.hands)?window.state.hands.map(h=>h?.r||'').filter(x=>['P','B','T'].includes(x)).join(''):(typeof state!=='undefined'&&Array.isArray(state.hands)?state.hands.map(h=>h?.r||'').join(''):'');
+ // For script-declared let state, use only the same lexical global used by the base code.
+ const actualHistory=()=>{try{return Array.isArray(state.hands)?state.hands.map(h=>h?.r||'').filter(x=>['P','B','T'].includes(x)).join(''):''}catch(_){return history()}};
+ const ignoredTies=()=>{try{return typeof v452IgnoreTies==='function'&&!!v452IgnoreTies()}catch(_){return false}};
+ const sources=()=>{try{return typeof v510SearchShoes==='function'?(v510SearchShoes()||[]):[]}catch(_){return []}};
+ const pbOf=shoe=>String(typeof shoe==='string'?shoe:(shoe?.sequence||shoe?.seq||shoe?.results||'')).toUpperCase().replace(/[^PBT]/g,'');
+ const scope=()=>{try{return typeof v510ScopeKey==='function'?String(v510ScopeKey()):'combined'}catch(_){return 'combined'}};
+ const fresh=()=>({session:1,grades:{eye:[],small:[]},options:{eye:{matcher:'original',frequency:'more'},small:{matcher:'original',frequency:'more'}}});
+ let saved={};try{saved=JSON.parse(localStorage.getItem(STORE)||'{}')||{}}catch(_){ }
+ const db=Object.assign(fresh(),saved);if(!db.grades||typeof db.grades!=='object')db.grades={};if(!db.options||typeof db.options!=='object')db.options={};
+ for(const k of keys){db.grades[k]=Array.isArray(db.grades[k])?db.grades[k].filter(r=>r&&['P','B'].includes(r.actual)&&['P','B'].includes(r.side)).slice(-6000):[];
+  const o=db.options[k]||{};db.options[k]={matcher:o.matcher==='enhanced'?'enhanced':'original',frequency:o.frequency==='strict'?'strict':'more'};}
+ db.session=Number.isSafeInteger(db.session)&&db.session>0?db.session:1;
+ let seen='',pending={eye:null,small:null},selectionKey='',index=null,building=null,buildNonce=0,initialized=false,lastPick={},lastPaintKey='';
+ function save(){try{localStorage.setItem(STORE,JSON.stringify(db))}catch(e){console.warn('V606 save',e)}}
+ const marksFor=(seq,k)=>{try{return deriveRoad([...seq].map(r=>({r})),offsets[k])}catch(_){return []}};
+ const previewsFor=(seq,k)=>{try{const hands=[...seq].map(r=>({r}));return {P:previewDerivedMark(hands,'P',offsets[k]),B:previewDerivedMark(hands,'B',offsets[k])}}catch(_){return {P:null,B:null}}};
+ const lastPB=seq=>{const x=seq.replace(/T/g,'');return x.at(-1)||null};
+ function fingerprint(shoes){let hash=2166136261;
+  for(const sh of shoes){const ss=pbOf(sh);for(let i=0;i<ss.length;i++)hash=Math.imul(hash^ss.charCodeAt(i),16777619);hash=Math.imul(hash^ss.length,16777619)}
+  return [scope(),ignoredTies()?'ignore':'ties',shoes.length,hash>>>0].join('|');
+ }
+ function ensureIndex(){
+  const shoes=sources(),tag=fingerprint(shoes);
+  if(index?.tag===tag || building?.tag===tag)return;
+  // A library/scope change is never allowed to use previously armed picks.
+  buildNonce++;index=null;pending={eye:null,small:null};lastPick={};
+  const token=buildNonce;const datasets={eye:[],small:[]},seenShoes=new Set();let cursor=0,unique=0;
+  building={tag,progress:0,total:shoes.length};
+  // A changed library setting must immediately clear the old displayed pick;
+  // never show an obsolete Banker/Player call while the new index builds.
+  paint();
+  function step(){
+   if(token!==buildNonce)return;
+   try{
+    let taken=0;
+    while(cursor<shoes.length && taken++<3){
+     const raw=pbOf(shoes[cursor++]);const seq=ignoredTies()?raw.replace(/T/g,''):raw;
+     if(seq.length<8||seenShoes.has(seq))continue;
+     seenShoes.add(seq);const shoeId=unique++;
+     const hands=[],prevCount={eye:0,small:0},age={eye:0,small:0};let lastMain=null;
+     for(let j=1;j<seq.length;j++){
+      const previous=seq[j-1];hands.push({r:previous});if(previous==='P'||previous==='B')lastMain=previous;
+      for(const k of keys){
+       const ms=deriveRoad(hands,offsets[k]);age[k]=ms.length>prevCount[k]?0:age[k]+1;prevCount[k]=ms.length;
+       if(ms.length<5 || seq[j]==='T')continue;
+       datasets[k].push({shoe:shoeId,road:ms.join(''),next:seq[j],roadCount:ms.length,hand:j,age:age[k],lastMain});
+      }
+     }
+    }
+    building.progress=cursor;
+    if(cursor<shoes.length){setTimeout(step,0);return}
+    const byRoad={};for(const k of keys)byRoad[k]={data:datasets[k],buckets:V596TranslationCore.buildBuckets(datasets[k]),unique,available:shoes.length};
+    index={tag,byRoad,unique,available:shoes.length};building=null;lastPaintKey='';armCurrent();paint();
+   }catch(e){console.warn('V606 library index build',e);building=null;index=null;lastPaintKey='';paint()}
+  }
+  setTimeout(step,0);
+ }
+ function originalVote(idx,observed,k,liveHand){
+  const n=observed.length;if(n<6)return {side:null,conf:0,evidence:0,reason:`Only ${n} derived road marks; need at least 6.`};
+  const best=new Map();
+  for(const r of idx.data){
+   if(!V596TranslationCore.positionOK(r,n,liveHand))continue;
+   const lim=Math.min(16,n,r.roadCount);let length=0;
+   for(let i=lim;i>=5;i--)if(r.road.endsWith(observed.slice(-i))){length=i;break}
+   if(length<5)continue;
+   const distance=Math.abs(r.roadCount-n),weight=length*length*(0.68+0.32/(1+distance/10));
+   const p=best.get(r.shoe);if(!p||weight>p.weight)best.set(r.shoe,{side:r.next,weight});
+  }
+  let p=0,b=0,pn=0,bn=0;for(const z of best.values()){if(z.side==='P'){p+=z.weight;pn++}else if(z.side==='B'){b+=z.weight;bn++}}
+  const total=p+b,side=p>b?'P':b>p?'B':null,conf=total?Math.max(p,b)/total:0,supporters=side==='P'?pn:bn;
+  const qualified=best.size>=6&&supporters>=4&&!!side&&(db.options[k].frequency==='strict'?conf>=.6:conf>.5);
+  return {side:qualified?side:null,conf,evidence:best.size,pn,bn,qualified,reason:qualified?`${best.size} independent saved shoes matched. ${pn} favor Player; ${bn} favor Banker. Historical vote share, not real-world odds.`:`WAIT: ${best.size} matched shoes (need 6), ${supporters} supporting the leader (need 4); ${Math.round(conf*100)}% historical vote.`};
+ }
+ function evaluate(k,seq=actualHistory()){
+  const o=db.options[k],ms=marksFor(seq,k),observed=ms.join('');
+  if(!index)return {side:null,conf:0,evidence:0,reason:building?`Building historical index (${building.progress}/${building.total} shoes)…`:'Waiting for library index.',marks:ms};
+  const idx=index.byRoad[k];const liveHand=ignoredTies()?seq.replace(/T/g,'').length:seq.length;
+  let x;
+  if(o.matcher==='original')x=originalVote(idx,observed,k,liveHand);
+  else{x=V596TranslationCore.evaluate(idx,observed,{frequency:o.frequency,liveHand,lastMain:lastPB(seq),roadAge:null});
+   x.reason=x.qualified?`${x.evidence} unique saved shoes (${x.exactShoes} exact) support the translated ${x.side==='P'?'Player':'Banker'} call; ${x.pn} P / ${x.bn} B majorities. Vote share is not win odds.`:`WAIT: ${x.evidence||0} shoes, ${x.exactShoes||0} exact (need 3 exact, 6 total and 4 supporters).`;
+  }
+  return {...x,marks:ms};
+ }
+ function armCurrent(){
+  if(!initialized)return;
+  const seq=actualHistory();if(seq!==seen)return;
+  for(const k of keys){const v=evaluate(k,seq);lastPick[k]=v;
+   pending[k]=v.side?{seq,session:db.session,side:v.side,matcher:db.options[k].matcher,scope:index?.tag||'',road:k}:null;
+  }
+  save();paint();
+ }
+ function stats(k){let w=0,l=0;for(const r of db.grades[k]){if(r.win)w++;else l++}return {w,l,n:w+l,rate:w+l?100*w/(w+l):null}}
+ function paint(){
+  if(!initialized)return;
+  const seq=actualHistory();
+  for(const k of keys){const name=label(k),v=lastPick[k]?.marks?.join('')===marksFor(seq,k).join('')?lastPick[k]:evaluate(k,seq),ms=v.marks||[],st=stats(k),locked=pending[k]?.seq===seq?pending[k].side:null;
+   const pick=locked||v.side;
+   text('v606'+name+'Status',`${names[k]} • ${ms.length} RED/BLUE marks • real Main Road ${seq.length} hands • library ${index?index.unique:'…'} unique shoes`);
+   const dest=$('v606'+name+'Marks');if(dest){const tail=ms.slice(-22).join('');if(dest.dataset.marks!==tail){dest.dataset.marks=tail;dest.replaceChildren();if(!tail){const p=document.createElement('span');p.className='v606-dot-placeholder';p.textContent='No derived road marks yet';dest.appendChild(p)}else for(const color of tail){const dot=document.createElement('i');dot.className='v606-dot'+(color==='B'?' blue':'');dot.title=color==='R'?'RED derived mark':'BLUE derived mark';dest.appendChild(dot)}}}
+   const el=$('v606'+name+'Pick');if(el){el.textContent=pick?(pick==='P'?'PLAYER':'BANKER'):'WAIT';el.classList.toggle('player',pick==='P');el.classList.toggle('banker',pick==='B')}
+   text('v606'+name+'Vote',v.evidence?`${(100*(v.conf||0)).toFixed(1)}%`:'—');
+   text('v606'+name+'Evidence',String(v.evidence||0));text('v606'+name+'Accuracy',st.n?`${st.rate.toFixed(1)}%`:'—');text('v606'+name+'WL',`${st.w}W / ${st.l}L • N=${st.n}`);
+   const next=previewsFor(seq,k);const markName=m=>m==='R'?'RED':m==='B'?'BLUE':'no new mark';
+   text('v606'+name+'Preview',`If next PLAYER → ${markName(next.P)}; if BANKER → ${markName(next.B)} (hypothetical road colors, not outcome predictions).`);
+   text('v606'+name+'Reason',!index?(v.reason||'Building library…'):(v.reason||'WAIT • Insufficient matching independent shoes.')+(locked?' • Locked for next P/B result; ties push.':''));
+   const matcher=$('v606'+name+'Matcher'),freq=$('v606'+name+'Frequency');if(matcher&&matcher.value!==db.options[k].matcher)matcher.value=db.options[k].matcher;if(freq&&freq.value!==db.options[k].frequency)freq.value=db.options[k].frequency;
+  }
+ }
+ function afterCommit(actual){
+  if(!initialized)return;
+  const seq=actualHistory(),was=seen;
+  // Verify the CURRENT data scope, not merely the old index tag. A color/tie
+  // setting can change between two hands before the 2.2 s poll sees it.
+  const liveScopeTag=fingerprint(sources());
+  if(seq!==was+actual || !['P','B','T'].includes(actual)){historyChanged();return}
+  if(actual==='P'||actual==='B'){
+   for(const k of keys){const p=pending[k];if(!p||p.seq!==was||p.session!==db.session||p.scope!==index?.tag||p.scope!==liveScopeTag)continue;
+    const after=seq;
+    if(db.grades[k].some(g=>g.session===db.session&&g.after===after))continue;
+    db.grades[k].push({session:db.session,before:was,after,side:p.side,actual,win:p.side===actual,matcher:p.matcher,at:Date.now()});
+    if(db.grades[k].length>6000)db.grades[k].splice(0,db.grades[k].length-6000);
+   }
+  }
+  seen=seq;
+  if(actual==='T'){
+   // Ties are pushes: preserve existing pre-tie call and migrate only its prefix.
+   for(const k of keys)if(pending[k]&&pending[k].seq===was)pending[k].seq=seq;
+   save();ensureIndex();paint();return;
+  }
+  pending={eye:null,small:null};save();ensureIndex();armCurrent();
+ }
+ function historyChanged(trigger){
+  if(!initialized)return;
+  const seq=actualHistory(),was=seen;if(seq===was){paint();return}
+  if(trigger==='undo' && was.startsWith(seq) && seq.length<was.length){
+   for(const k of keys){db.grades[k]=db.grades[k].filter(g=>g.session!==db.session||!(g.after.length>seq.length&&was.startsWith(g.after)));}
+  }else if(seq!==was && !(seq.length===was.length+1&&seq.startsWith(was))){
+   // A cleared/new/imported shoe starts a distinct session; old counts remain.
+   db.session++;
+  }
+  seen=seq;pending={eye:null,small:null};lastPick={};save();ensureIndex();armCurrent();paint();
+ }
+ function configure(k,part,value){if(!keys.includes(k)||!['frequency','matcher'].includes(part))return;
+  db.options[k][part]=value;pending[k]=null;lastPick={};save();armCurrent()}
+ function reset(k){db.grades[k]=[];save();paint()}
+ function boot(){
+  if(initialized)return;
+  if(!$('v606EyePanel')||typeof V596TranslationCore==='undefined'||typeof deriveRoad!=='function'){setTimeout(boot,250);return}
+  initialized=true;seen=actualHistory();
+  for(const k of keys){const n=label(k);
+   $('v606'+n+'Matcher')?.addEventListener('change',e=>configure(k,'matcher',e.target.value));
+   $('v606'+n+'Frequency')?.addEventListener('change',e=>configure(k,'frequency',e.target.value));
+   $('v606'+n+'Reset')?.addEventListener('click',()=>{if(confirm('Reset ONLY '+names[k]+' automatic translation accuracy? Saved shoes and all other AI counts stay.'))reset(k)});
+  }
+  for(const id of ['undoBtn','clearBtn','sampleBtn'])$(id)?.addEventListener('click',()=>{
+   // Not grading click snapshots: wait until the authoritative history really changes.
+   setTimeout(()=>historyChanged(id==='undoBtn'?'undo':'reset'),250);
+  });
+  // Actual dashboard control IDs (the V606 placeholders did not exist).
+  // Run AFTER the base handler has updated state/localStorage.
+  const refreshScope=()=>setTimeout(()=>{ensureIndex();armCurrent()},0);
+  for(const id of ['currentRedShoeBtn','currentBlackShoeBtn','combinedShoeBtn'])$(id)?.addEventListener('click',refreshScope);
+  $('v452TieToggle')?.addEventListener('change',refreshScope);
+  window.addEventListener('pageshow',()=>{seen=actualHistory();pending={eye:null,small:null};ensureIndex();armCurrent()});
+  ensureIndex();paint();
+  // Only reconcile changed main-road signatures and library configuration; never auto-grade unseen events.
+  setInterval(()=>{
+   if(document.visibilityState==='hidden')return;
+   if(actualHistory()!==seen)historyChanged();
+   else ensureIndex();
+  },2200);
+ }
+ window.__V606_AUTO_ROAD_TRANSLATORS__={version:VER,afterCommit,historyChanged,refresh:()=>{ensureIndex();armCurrent()},predict:k=>keys.includes(k)?evaluate(k):null,stats:k=>keys.includes(k)?stats(k):null,reset,autoInput:true,readOnly:true};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+</script>
+
 </body>
 </html>
 
