@@ -903,6 +903,8 @@ body { padding-bottom: calc(240px + env(safe-area-inset-bottom)) !important; }
    <div class="v606-whatif" id="v606EyePreview">Next Player / Banker road-color previews: —</div>
    <div class="v606-controls"><label>Matcher<select id="v606EyeMatcher"><option value="original">Original V603</option><option value="enhanced">Enhanced V603</option></select></label><label>Frequency<select id="v606EyeFrequency"><option value="more">More calls</option><option value="strict">Strict 60% vote</option></select></label></div>
    <p class="v606-reason" id="v606EyeReason">Searching saved shoes…</p>
+   <div class="v606-reason" id="v606EyeMatchTypes" aria-live="off">Match-type research: waiting for historical index.</div>
+   <p class="v606-reason" id="v606EyeAudit" aria-live="off">Research only • settings-specific accuracy starts with newly graded calls.</p>
    <button type="button" class="v606-reset" id="v606EyeReset">Reset Big Eye Accuracy Only</button>
   </section>
   <section class="v606-panel" id="v606SmallPanel" aria-label="Automatic Small Road translation">
@@ -918,6 +920,8 @@ body { padding-bottom: calc(240px + env(safe-area-inset-bottom)) !important; }
    <div class="v606-whatif" id="v606SmallPreview">Next Player / Banker road-color previews: —</div>
    <div class="v606-controls"><label>Matcher<select id="v606SmallMatcher"><option value="original">Original V603</option><option value="enhanced">Enhanced V603</option></select></label><label>Frequency<select id="v606SmallFrequency"><option value="more">More calls</option><option value="strict">Strict 60% vote</option></select></label></div>
    <p class="v606-reason" id="v606SmallReason">Searching saved shoes…</p>
+   <div class="v606-reason" id="v606SmallMatchTypes" aria-live="off">Match-type research: waiting for historical index.</div>
+   <p class="v606-reason" id="v606SmallAudit" aria-live="off">Research only • settings-specific accuracy starts with newly graded calls.</p>
    <button type="button" class="v606-reset" id="v606SmallReset">Reset Small Road Accuracy Only</button>
   </section>
   <section class="v606-panel" id="v614RoachPanel" aria-label="Automatic Cockroach Road live translation and historical replay" style="grid-column:1/-1">
@@ -933,6 +937,8 @@ body { padding-bottom: calc(240px + env(safe-area-inset-bottom)) !important; }
    <div class="v606-whatif" id="v606RoachPreview">Next Player / Banker road-color previews: —</div>
    <div class="v606-controls"><label>Matcher<select id="v606RoachMatcher"><option value="original">Original + comparable match</option><option value="enhanced">Enhanced V603</option></select></label><label>Frequency<select id="v606RoachFrequency"><option value="more">More calls (2+ shoes)</option><option value="strict">Strict 60% / 6+ shoes</option></select></label></div>
    <p class="v606-reason" id="v606RoachReason" aria-live="polite">Building live Cockroach index…</p>
+   <div class="v606-reason" id="v606RoachMatchTypes" aria-live="off">Match-type research: waiting for historical index.</div>
+   <p class="v606-reason" id="v606RoachAudit" aria-live="off">Research only • settings-specific accuracy starts with newly graded calls.</p>
    <button type="button" class="v606-reset" id="v606RoachReset">Reset Cockroach LIVE Accuracy Only</button>
    <div class="v606-stats" style="margin-top:12px">
     <div class="v606-stat"><span>HISTORICAL REPLAY ACCURACY</span><strong id="v614RoachAccuracy">—</strong><small id="v614RoachWL">No test run</small></div>
@@ -24903,7 +24909,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 (function(){
  'use strict';
  if(window.__V606_AUTO_ROAD_TRANSLATORS__)return;
- const VER=618, STORE='baccarat-v606-automatic-eye-small-v1';
+ const VER=620, STORE='baccarat-v606-automatic-eye-small-v1';
  const names={eye:'Big Eye Boy',small:'Small Road',roach:'Cockroach Road'},offsets={eye:1,small:2,roach:3},keys=['eye','small','roach'];
  const $=id=>document.getElementById(id);
  const label=k=>k==='eye'?'Eye':k==='small'?'Small':'Roach';
@@ -25034,7 +25040,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   if(!initialized)return;
   const seq=actualHistory();if(seq!==seen)return;
   for(const k of keys){const v=evaluate(k,seq);lastPick[k]=v;
-   pending[k]=v.side?{seq,session:db.session,side:v.side,matcher:db.options[k].matcher,scope:index?.tag||'',road:k}:null;
+   pending[k]=v.side?{seq,session:db.session,side:v.side,matcher:db.options[k].matcher,frequency:db.options[k].frequency,historicalVote:Number.isFinite(v.conf)?v.conf:null,scope:index?.tag||'',road:k}:null;
   }
   save();paint();
  }
@@ -25044,20 +25050,67 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   if(!p||!v||p.seq!==seen||p.scope!==index.tag||v.side!==p.side||!v.qualified)return null;
   return {side:p.side,conf:Number(v.conf)||0,evidence:Number(v.evidence)||0,seq:seen,scope:index.tag};
  }
- function stats(k){let w=0,l=0;for(const r of db.grades[k]){if(r.win)w++;else l++}return {w,l,n:w+l,rate:w+l?100*w/(w+l):null}}
+ function summarize(rows){let w=0,l=0;for(const r of rows){if(r.win)w++;else l++}return {w,l,n:w+l,rate:w+l?100*w/(w+l):null}}
+ // Keep the existing aggregate stats API intact; display settings-specific research counts separately.
+ function stats(k){return summarize(db.grades[k])}
+ function auditStats(k){
+  const o=db.options[k],rows=db.grades[k],valid=r=>['original','enhanced'].includes(r.matcher)&&['more','strict'].includes(r.frequency);
+  const active=rows.filter(r=>valid(r)&&r.matcher===o.matcher&&r.frequency===o.frequency);
+  const legacy=rows.filter(r=>!valid(r));
+  const tracked=active.filter(r=>typeof r.historicalVote==='number'&&Number.isFinite(r.historicalVote)&&r.historicalVote>=0&&r.historicalVote<=1);
+  return {active:summarize(active),legacy:summarize(legacy),all:summarize(rows),tracked:summarize(tracked),meanVote:tracked.length?100*tracked.reduce((n,r)=>n+r.historicalVote,0)/tracked.length:null};
+ }
+ // V620 match-type reporting extension. Diagnostic only; never feeds evaluate(),
+ // pending picks, grades, or the side-only AI signal. Fixed comparable window.
+ function classifyRoadEvidence(idx,observed,liveHand){
+  const n=observed.length;
+  const counts={full:0,sameHandFull:0,suffix:0,near:0,distinct:0};
+  if(n<5)return counts;
+  const byShoe=new Map(),sameHandFull=new Set();
+  for(const row of idx.buckets.by4.get(observed.slice(-4))||[]){
+   if(!V596TranslationCore.positionOK(row,n,liveHand))continue;
+   let tier=0;
+   if(row.road===observed){tier=3;if(row.hand===liveHand)sameHandFull.add(row.shoe)}
+   else {const m=V596TranslationCore.tailMatch(row,observed);if(m)tier=m.near?1:2;}
+   if(tier>0&&tier>(byShoe.get(row.shoe)||0))byShoe.set(row.shoe,tier);
+  }
+  for(const tier of byShoe.values())counts[tier===3?'full':tier===2?'suffix':'near']++;
+  counts.sameHandFull=sameHandFull.size;counts.distinct=byShoe.size;
+  return counts;
+ }
+ const matchTypeCache={};
+ function paintMatchTypes(k,name,seq,marks){
+  const id='v606'+name+'MatchTypes';
+  if(!index){text(id,'Match-type research: waiting for historical index.');return;}
+  const observed=marks.join('');
+  if(observed.length<5){text(id,'Match-type research: at least 5 road marks required.');return;}
+  const hand=ignoredTies()?seq.replace(/T/g,'').length:seq.length;
+  const key=index.tag+'|'+hand+'|'+observed;
+  let cached=matchTypeCache[k];
+  if(!cached||cached.key!==key){cached={key,counts:classifyRoadEvidence(index.byRoad[k],observed,hand)};matchTypeCache[k]=cached;}
+  const c=cached.counts;
+  text(id,`MATCH-TYPE RESEARCH (not a prediction): full road ${c.full} (of these, same hand position ${c.sameHandFull}); exact suffix only ${c.suffix}; approximate ${c.near}. ${c.distinct} distinct saved shoes. Fixed hand/mark position ±2; one strongest category per shoe; suffix 5–16 marks, approximate per V603. Diagnostic counts may differ from the active matcher. Identical roads do not establish future outcomes.`);
+ }
+ function paintAudit(k,name){
+  const node=$('v606'+name+'Audit');if(!node)return;
+  const a=auditStats(k),o=db.options[k],mode=(o.matcher==='enhanced'?'Enhanced':'Original')+' / '+(o.frequency==='strict'?'Strict':'More calls');
+  const summary=x=>x.n?`${x.w}W / ${x.l}L (${x.rate.toFixed(1)}%)`:'No graded calls';
+  const check=a.tracked.n?`Mean historical vote ${a.meanVote.toFixed(1)}%; observed agreement ${a.tracked.rate.toFixed(1)}% (N=${a.tracked.n}).`:'No newly tracked calls yet.';
+  text(node.id,`Research only • ${mode}. All settings: ${summary(a.all)}. Legacy (setting not recorded): ${summary(a.legacy)}. ${check} Vote share is not a win probability.`);
+ }
  function paint(){
   if(!initialized)return;
   const seq=actualHistory();
-  for(const k of keys){const name=label(k),v=lastPick[k]?.marks?.join('')===marksFor(seq,k).join('')?lastPick[k]:evaluate(k,seq),ms=v.marks||[],st=stats(k),locked=pending[k]?.seq===seq?pending[k].side:null;
-   const pick=locked||v.side;
+  for(const k of keys){const name=label(k),v=lastPick[k]?.marks?.join('')===marksFor(seq,k).join('')?lastPick[k]:evaluate(k,seq),ms=v.marks||[],st=auditStats(k).active,locked=pending[k]?.seq===seq&&pending[k]?.session===db.session&&pending[k]?.scope===index?.tag?pending[k].side:null;
+   const pick=locked;
    if(k!=='roach')text('v606'+name+'Status',`${names[k]} • ${ms.length} RED/BLUE marks • real Main Road ${seq.length} hands • library ${index?index.unique:'…'} unique shoes`);
    const dest=$(k==='roach'?'v614RoachMarks':'v606'+name+'Marks');if(dest&&k!=='roach'){const tail=ms.slice(-22).join('');if(dest.dataset.marks!==tail){dest.dataset.marks=tail;dest.replaceChildren();if(!tail){const p=document.createElement('span');p.className='v606-dot-placeholder';p.textContent='No derived road marks yet';dest.appendChild(p)}else for(const color of tail){const dot=document.createElement('i');dot.className='v606-dot'+(color==='B'?' blue':'');dot.title=color==='R'?'RED derived mark':'BLUE derived mark';dest.appendChild(dot)}}}
    const el=$('v606'+name+'Pick');if(el){el.textContent=pick?(pick==='P'?'PLAYER':'BANKER'):'WAIT';el.classList.toggle('player',pick==='P');el.classList.toggle('banker',pick==='B')}
    text('v606'+name+'Vote',v.evidence?`${(100*(v.conf||0)).toFixed(1)}%`:'—');
-   text('v606'+name+'Evidence',String(v.evidence||0));text('v606'+name+'Accuracy',st.n?`${st.rate.toFixed(1)}%`:'—');text('v606'+name+'WL',`${st.w}W / ${st.l}L • N=${st.n}`);
+   text('v606'+name+'Evidence',String(v.evidence||0));text('v606'+name+'Accuracy',st.n?`${st.rate.toFixed(1)}%`:'—');text('v606'+name+'WL',`${st.w}W / ${st.l}L • N=${st.n} • selected settings`);paintAudit(k,name);paintMatchTypes(k,name,seq,ms);
    const next=previewsFor(seq,k);const markName=m=>m==='R'?'RED':m==='B'?'BLUE':'no new mark';
    text('v606'+name+'Preview',`If next PLAYER → ${markName(next.P)}; if BANKER → ${markName(next.B)} (hypothetical road colors, not outcome predictions).`);
-   text('v606'+name+'Reason',!index?(v.reason||'Building library…'):(v.reason||'WAIT • Insufficient matching independent shoes.')+(locked?' • Locked for next P/B result; ties push.':''));
+   text('v606'+name+'Reason',!index?(v.reason||'Building library…'):(v.reason||'WAIT • Insufficient matching independent shoes.')+(locked?' • Locked for next P/B result; ties push.':v.side?' • Not locked; no graded call.':''));
    const matcher=$('v606'+name+'Matcher'),freq=$('v606'+name+'Frequency');if(matcher&&matcher.value!==db.options[k].matcher)matcher.value=db.options[k].matcher;if(freq&&freq.value!==db.options[k].frequency)freq.value=db.options[k].frequency;
   }
  }
@@ -25072,7 +25125,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    for(const k of keys){const p=pending[k];if(!p||p.seq!==was||p.session!==db.session||p.scope!==index?.tag||p.scope!==liveScopeTag)continue;
     const after=seq;
     if(db.grades[k].some(g=>g.session===db.session&&g.after===after))continue;
-    db.grades[k].push({session:db.session,before:was,after,side:p.side,actual,win:p.side===actual,matcher:p.matcher,at:Date.now()});
+    db.grades[k].push({session:db.session,before:was,after,side:p.side,actual,win:p.side===actual,matcher:p.matcher,frequency:p.frequency,historicalVote:p.historicalVote,at:Date.now()});
     if(db.grades[k].length>6000)db.grades[k].splice(0,db.grades[k].length-6000);
    }
   }
@@ -25107,7 +25160,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   for(const k of keys){const n=label(k);
    $('v606'+n+'Matcher')?.addEventListener('change',e=>configure(k,'matcher',e.target.value));
    $('v606'+n+'Frequency')?.addEventListener('change',e=>configure(k,'frequency',e.target.value));
-   $('v606'+n+'Reset')?.addEventListener('click',()=>{if(confirm('Reset ONLY '+names[k]+' automatic translation accuracy? Saved shoes and all other AI counts stay.'))reset(k)});
+   $('v606'+n+'Reset')?.addEventListener('click',()=>{if(confirm('Reset ONLY '+names[k]+' automatic translation accuracy (all settings and legacy counts)? Saved shoes and all other AI counts stay.'))reset(k)});
   }
   for(const id of ['undoBtn','clearBtn','sampleBtn'])$(id)?.addEventListener('click',()=>{
    // Not grading click snapshots: wait until the authoritative history really changes.
@@ -25127,7 +25180,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    else ensureIndex();
   },2200);
  }
- window.__V606_AUTO_ROAD_TRANSLATORS__={version:VER,afterCommit,historyChanged,refresh:()=>{ensureIndex();armCurrent()},predict:k=>keys.includes(k)?evaluate(k):null,signal:qualifiedSignal,stats:k=>keys.includes(k)?stats(k):null,reset,autoInput:true,readOnly:true};
+ window.__V606_AUTO_ROAD_TRANSLATORS__={version:VER,afterCommit,historyChanged,refresh:()=>{ensureIndex();armCurrent()},predict:k=>keys.includes(k)?evaluate(k):null,signal:qualifiedSignal,stats:k=>keys.includes(k)?stats(k):null,auditStats:k=>keys.includes(k)?auditStats(k):null,reset,autoInput:true,readOnly:true};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
 </script>
