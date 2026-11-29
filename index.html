@@ -904,6 +904,12 @@ body { padding-bottom: calc(240px + env(safe-area-inset-bottom)) !important; }
    <div class="v606-controls"><label>Matcher<select id="v606EyeMatcher"><option value="original">Original V603</option><option value="enhanced">Enhanced V603</option></select></label><label>Frequency<select id="v606EyeFrequency"><option value="more">More calls</option><option value="strict">Strict 60% vote</option></select></label></div>
    <p class="v606-reason" id="v606EyeReason">Searching saved shoes…</p>
    <div class="v606-reason" id="v606EyeMatchTypes" aria-live="off">Match-type research: waiting for historical index.</div>
+   <details style="margin:9px 0;padding:8px;border:1px solid #567493;border-radius:8px">
+    <summary style="font-size:12px;font-weight:800;cursor:pointer">HISTORICAL PATTERN TRANSITIONS • Research only</summary>
+    <p style="font-size:11px;line-height:1.4">Completed saved shoes, hand zero to finish: count milestones, road continuity, after-tie changes and late-shoe comparisons. Does not influence live predictions.</p>
+    <button type="button" class="v606-reset" id="vAutoPatternEyeRun">Run saved-shoe pattern audit</button>
+    <div id="vAutoPatternEyeResult" role="status" style="white-space:pre-wrap;font-size:11px;line-height:1.5;margin-top:8px">No audit run yet.</div>
+   </details>
    <p class="v606-reason" id="v606EyeAudit" aria-live="off">Research only • settings-specific accuracy starts with newly graded calls.</p>
    <button type="button" class="v606-reset" id="v606EyeReset">Reset Big Eye Accuracy Only</button>
   </section>
@@ -921,6 +927,12 @@ body { padding-bottom: calc(240px + env(safe-area-inset-bottom)) !important; }
    <div class="v606-controls"><label>Matcher<select id="v606SmallMatcher"><option value="original">Original V603</option><option value="enhanced">Enhanced V603</option></select></label><label>Frequency<select id="v606SmallFrequency"><option value="more">More calls</option><option value="strict">Strict 60% vote</option></select></label></div>
    <p class="v606-reason" id="v606SmallReason">Searching saved shoes…</p>
    <div class="v606-reason" id="v606SmallMatchTypes" aria-live="off">Match-type research: waiting for historical index.</div>
+   <details style="margin:9px 0;padding:8px;border:1px solid #567493;border-radius:8px">
+    <summary style="font-size:12px;font-weight:800;cursor:pointer">HISTORICAL PATTERN TRANSITIONS • Research only</summary>
+    <p style="font-size:11px;line-height:1.4">Completed saved shoes, hand zero to finish: count milestones, road continuity, after-tie changes and late-shoe comparisons. Does not influence live predictions.</p>
+    <button type="button" class="v606-reset" id="vAutoPatternSmallRun">Run saved-shoe pattern audit</button>
+    <div id="vAutoPatternSmallResult" role="status" style="white-space:pre-wrap;font-size:11px;line-height:1.5;margin-top:8px">No audit run yet.</div>
+   </details>
    <p class="v606-reason" id="v606SmallAudit" aria-live="off">Research only • settings-specific accuracy starts with newly graded calls.</p>
    <button type="button" class="v606-reset" id="v606SmallReset">Reset Small Road Accuracy Only</button>
   </section>
@@ -938,6 +950,12 @@ body { padding-bottom: calc(240px + env(safe-area-inset-bottom)) !important; }
    <div class="v606-controls"><label>Matcher<select id="v606RoachMatcher"><option value="original">Original + comparable match</option><option value="enhanced">Enhanced V603</option></select></label><label>Frequency<select id="v606RoachFrequency"><option value="more">More calls (2+ shoes)</option><option value="strict">Strict 60% / 6+ shoes</option></select></label></div>
    <p class="v606-reason" id="v606RoachReason" aria-live="polite">Building live Cockroach index…</p>
    <div class="v606-reason" id="v606RoachMatchTypes" aria-live="off">Match-type research: waiting for historical index.</div>
+   <details style="margin:9px 0;padding:8px;border:1px solid #567493;border-radius:8px">
+    <summary style="font-size:12px;font-weight:800;cursor:pointer">HISTORICAL PATTERN TRANSITIONS • Research only</summary>
+    <p style="font-size:11px;line-height:1.4">Completed saved shoes, hand zero to finish: count milestones, road continuity, after-tie changes and late-shoe comparisons. Does not influence live predictions.</p>
+    <button type="button" class="v606-reset" id="vAutoPatternRoachRun">Run saved-shoe pattern audit</button>
+    <div id="vAutoPatternRoachResult" role="status" style="white-space:pre-wrap;font-size:11px;line-height:1.5;margin-top:8px">No audit run yet.</div>
+   </details>
    <p class="v606-reason" id="v606RoachAudit" aria-live="off">Research only • settings-specific accuracy starts with newly graded calls.</p>
    <button type="button" class="v606-reset" id="v606RoachReset">Reset Cockroach LIVE Accuracy Only</button>
    <div class="v606-stats" style="margin-top:12px">
@@ -25440,6 +25458,73 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
+
+<script id="autoPatternTransitionResearch">
+(function(){
+ 'use strict';
+ const roadNames=['Eye','Small','Roach'];
+ // Completed-shoe descriptive research only. Never reads or writes prediction signals.
+ function analyze(sequences,offset){
+  const shoes=[...new Set(sequences.map(s=>String(s).toUpperCase().replace(/[^PBT]/g,'')).filter(Boolean))];
+  const snapshots=[],buckets=new Map(),counts=new Map();
+  for(let id=0;id<shoes.length;id++){
+   const seq=shoes[id],rows=[],hands=[];let b=0,p=0,ties=0;
+   for(const r of seq){
+    hands.push({r});if(r==='T'){ties++;continue;}
+    if(r==='B')b++;else p++;
+    const n=b+p,marks=deriveRoad(hands,offset).join(''),milestone=b+':'+p;
+    const key=marks.length>=5?milestone+'|'+marks.slice(-5):null;
+    const row={id,n,b,p,afterTie:ties>0,key};rows.push(row);ties=0;
+    if(!counts.has(milestone))counts.set(milestone,new Set());counts.get(milestone).add(id);
+    if(key){if(!buckets.has(key))buckets.set(key,new Set());buckets.get(key).add(id);}
+   }
+   snapshots.push(rows);
+  }
+  const blank=()=>({n:0,changed:0});
+  const groups={afterTie:blank(),withoutTie:blank(),early:blank(),middle:blank(),late:blank()};
+  let positions=0,eligible=0,repeatCount=0,roadRepeats=0;
+  for(const rows of snapshots){
+   let prev=null;
+   for(const row of rows){
+    positions++;if(counts.get(row.b+':'+row.p).size>1)repeatCount++;
+    if(!row.key){prev=null;continue;}
+    eligible++;const set=new Set(buckets.get(row.key));set.delete(row.id);if(set.size)roadRepeats++;
+    if(prev&&prev.size){
+     const retained=[...prev].some(id=>set.has(id));
+     for(const group of [row.afterTie?'afterTie':'withoutTie',row.n<=20?'early':row.n<=40?'middle':'late']){groups[group].n++;if(!retained)groups[group].changed++;}
+    }
+    prev=set;
+   }
+  }
+  return {shoes:shoes.length,positions,eligible,repeatCount,roadRepeats,groups};
+ }
+ function savedSequences(){
+  // Read original saved sequences rather than the tie-filtered prediction view.
+  const c=typeof v510ScopeColor==='function'?v510ScopeColor():null;
+  const red=Array.isArray(state.redPatternLibrary)?state.redPatternLibrary:[];
+  const black=Array.isArray(state.blackPatternLibrary)?state.blackPatternLibrary:[];
+  return (c==='red'?red:c==='black'?black:[...red,...black]).map(sh=>typeof sh==='string'?sh:(sh?.sequence||sh?.seq||sh?.results||''));
+ }
+ const ratio=(x,n)=>n?`${x}/${n} (${(100*x/n).toFixed(1)}%)`:'No eligible observations';
+ function run(k){
+  const out=document.getElementById('vAutoPattern'+roadNames[k]+'Result');
+  if(!out)return;
+  try{
+   const a=analyze(savedSequences(),k+1),g=a.groups;
+   const fmt=o=>ratio(o.changed,o.n);
+   out.textContent=[`Completed saved shoes: ${a.shoes} unique sequences; ${a.positions} resolved positions from shoe start to finish.`,
+    `Banker/Player count milestone found in another shoe: ${ratio(a.repeatCount,a.positions)}. Ties excluded from totals.`,
+    `Same milestone + last 5 derived marks found in another shoe: ${ratio(a.roadRepeats,a.eligible)}. Earlier positions with fewer than 5 marks are not classified.`,
+    'Loss of all previously matching shoe IDs at the next resolved position (only when a prior match existed):',
+    `After a tie: ${fmt(g.afterTie)}; without a tie: ${fmt(g.withoutTie)}.`,
+    `By resolved hand: 1–20: ${fmt(g.early)}; 21–40: ${fmt(g.middle)}; 41+: ${fmt(g.late)}.`,
+    'Descriptive only: different scores or road marks can change matches by chance. These comparisons do not establish a causal tie effect, casino manipulation or a next-hand edge. No live prediction changes.'].join('\n');
+  }catch(e){out.textContent='Audit could not run with the current library. No prediction or saved data was changed.';console.warn('Auto pattern research',e);}
+ }
+ function boot(){roadNames.forEach((name,k)=>document.getElementById('vAutoPattern'+name+'Run')?.addEventListener('click',()=>run(k)));}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+</script>
 </body>
 </html>
 
