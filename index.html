@@ -1124,21 +1124,27 @@ body { padding-bottom: calc(240px + env(safe-area-inset-bottom)) !important; }
 <div class="signal-line"><span>H2O.ai model</span><div class="signal-bar"><div class="signal-fill" id="h2oBar" style="width:0%"></div></div><b id="h2oScore">0</b></div>
 </div>
 <div class="road-predict-panel">
-<div class="road-predict-title">Derived Road AI V3 — Adaptive Multi-Window Road Engine</div>
+<div class="road-predict-title">Regular 3-Road AI — Equal-Weight Research</div>
 <div class="road-predict-grid">
 <div class="road-predict-card"><span>Big Eye Boy</span><strong id="eyeNext">—</strong><small id="eyeNextPct">P 50% • B 50%</small></div>
 <div class="road-predict-card"><span>Small Road</span><strong id="smallNext">—</strong><small id="smallNextPct">P 50% • B 50%</small></div>
 <div class="road-predict-card"><span>Roach Road</span><strong id="roachNext">—</strong><small id="roachNextPct">P 50% • B 50%</small></div>
 </div>
 <div id="v358DerivedResultPanel" style="margin-top:9px;padding:10px;border:1px solid #4c677e;border-radius:11px;background:#101820">
-<div style="font-size:13px;font-weight:900;margin-bottom:7px">Derived Road AI — Final Result</div>
+<div style="font-size:13px;font-weight:900;margin-bottom:7px">Regular 3-Road AI — Final Result</div>
 <div class="analyzer-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:0">
 <div class="analyzer-card"><span>NEXT RESULT</span><strong id="v358DerivedResult">WAIT</strong></div>
 <div class="analyzer-card"><span>CONFIDENCE</span><strong id="v358DerivedConfidence">—</strong></div>
 <div class="analyzer-card"><span>VERIFIED ACCURACY</span><strong id="v358DerivedAccuracy">—</strong><small id="v358DerivedWL" style="display:block;color:var(--muted);margin-top:3px">0W-0L • N=0</small></div>
 </div>
 <div class="analyzer-sub" id="v358DerivedReason" style="margin-top:7px">Waiting for qualified derived-road evidence.</div>
-<button class="tiny-btn" id="v358ResetDerived" style="margin-top:7px;width:100%" type="button">Reset Derived Road AI Accuracy</button>
+<button class="tiny-btn" id="v358ResetDerived" style="margin-top:7px;width:100%" type="button">Reset Regular 3-Road AI Accuracy</button>
+<div id="v621DerivedReplayPanel" style="margin-top:10px;padding:8px;border:1px solid #4c677e;border-radius:8px">
+<b>Derived Road AI — experimental replay</b>
+<div style="font-size:12px;margin:6px 0">Compare original, reversal (opposite last color), and rhythm (reverse an alternating four-mark tail; otherwise continue). Equal-weight three derived roads only. No Bead Plate or library lookup. Each result is graded against a later recorded hand; no experimental live calls.</div>
+<button class="tiny-btn" id="v621DerivedReplayButton" type="button">Replay entered shoe — compare all 3 rules</button>
+<div id="v621DerivedReplayResults" style="font-size:12px;margin-top:6px" aria-live="polite">No replay run yet.</div>
+</div>
 </div>
 <div class="analyzer-sub" style="margin-top:8px">
 <div id="derivedIndependentFinal" style="margin-top:14px;padding:16px;border:2px solid #f0b90b;border-radius:14px;background:rgba(240,185,11,.08)">
@@ -11751,6 +11757,7 @@ function v504DerivedRoadSignal(offset){
  try{derivedRoadSequenceAI=refined;window.derivedRoadSequenceAI=refined;}catch(e){console.warn('V504 Derived override unavailable',e)}
  window.__V504_DERIVED__={version:504,baseline:original,predict:refined,independentShoes:6};
  function label(){
+  if(window.__REGULAR_THREE_ROAD_RESEARCH__)return;
    const t=document.querySelector('.road-predict-title');if(t)t.textContent='Derived Road AI V504 — Independent 3-Road Research';
    const x=document.getElementById('v358DerivedResultPanel');if(x)x.dataset.v504='true';
    const box=document.getElementById('derivedIndependentFinal');
@@ -11929,6 +11936,7 @@ window.__V511_DERIVED_BEAD__={version:VERSION,predict:derivedWithBead,beadSignal
   likeness,weights:{bead:70,threeRoads:30},baseline:roadOnlyDerived,
   clearCache(){saved=null;savedKey='';resultCache=null;resultKey='';}};
 function paint(){
+  if(window.__REGULAR_THREE_ROAD_RESEARCH__)return;
   const title=document.querySelector('.road-predict-title');
   if(title)title.textContent='Derived Road AI V511 — 70% Bead History + 30% Three Roads';
   const host=document.getElementById('v358DerivedResultPanel');
@@ -11965,229 +11973,67 @@ else setTimeout(paint,100);
 setTimeout(paint,950);
 })();
 </script>
-<!-- V517: Derived Road AI is now STRICTLY historical library + live rhythm.
-     No road-only fallback, other-AI votes or fabricated win probabilities. -->
+<!-- V620: Regular three-road equal-weight current-shoe research replaces V550 Derived Road only. -->
 <script data-v127-order="91" id="v517-derived-library-rhythm-only" type="application/x-v127-deferred">
 (function(){
 'use strict';
-if(typeof derivedRoadSequenceAI!=='function' || typeof activePatternLibrary!=='function')return;
-const VERSION=550, minHands=10;
-const norm=s=>String(s||'').toUpperCase().replace(/[^PBT]/g,'').replace(/T/g,'');
-const flip=s=>s==='P'?'B':'P';
-const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
-const sourceColor=()=>typeof v510ScopeKey==='function'?v510ScopeKey():'combined';
-const prepCache=new Map();
-let cachedKey='',cachedSignal=null;
-
-// Incrementally reproduce the app's three derived-road marks and, crucially,
-// the number of marks that existed BEFORE each historical next hand. No future
-// marks can enter the rolling pattern comparison.
-function prepare(sequence){
-  const s=norm(sequence);
-  if(prepCache.has(s))return prepCache.get(s);
-  const columns=[], marks=[[],[],[]], counts=[[],[],[]];
-  for(let off=0;off<3;off++)counts[off].push(0);
-  for(let i=0;i<s.length;i++){
-    const letter=s[i];
-    if(!columns.length || columns[columns.length-1].side!==letter)
-      columns.push({side:letter,len:1});
-    else columns[columns.length-1].len++;
-    const c=columns.length-1,r=columns[c].len-1;
-    for(let off=1;off<=3;off++){
-      if(c>off || (c===off&&r>=1)){
-        let red;
-        if(r===0){
-          red=(columns[c-1]?.len||0)===(columns[c-1-off]?.len||0);
-        }else{
-          const ref=columns[c-off]?.len||0;
-          red=(ref>=r+1)===(ref>=r);
-        }
-        marks[off-1].push(red?'R':'B');
-      }
-      counts[off-1].push(marks[off-1].length);
-    }
-  }
-  const o={sequence:s,marks,counts};
-  if(prepCache.size>550)prepCache.clear();
-  prepCache.set(s,o);
-  return o;
+const VERSION=621, names=['Big Eye Boy','Small Road','Cockroach Road'], keys=['eye','small','roach'];
+let cacheKey=null,cache=null;
+function decide(hands,mode="regular"){
+  const clean=(hands||[]).filter(h=>h && (h.r==='P'||h.r==='B'));
+  const roads=names.map((name,i)=>{
+    const off=i+1, marks=deriveRoad(clean,off), last=marks.at(-1)||null;
+    const flip=m=>m==='R'?'B':m==='B'?'R':null;
+    const alternating=marks.length>=4&&marks.slice(-4).every((m,j,a)=>j===0||m!==a[j-1]);
+    const expected=mode==='reversal'?flip(last):mode==='rhythm'&&alternating?flip(last):last;
+    const pMark=previewDerivedMark(clean,'P',off),bMark=previewDerivedMark(clean,'B',off);
+    const side=expected&&pMark&&bMark&&pMark!==bMark?(pMark===expected?'P':bMark===expected?'B':null):null;
+    return {name,key:keys[i],expected,pMark,bMark,side,marks:marks.length,reliability:1/3,enabled:!!expected};
+  });
+  const ready=roads.filter(r=>r.enabled).length,pVotes=roads.filter(r=>r.side==='P').length,bVotes=roads.filter(r=>r.side==='B').length;
+  const winner=Math.max(pVotes,bVotes), side=clean.length>=10&&ready===3&&winner>=2?(pVotes>bVotes?'P':'B'):null;
+  const reason=clean.length<10?'WAIT — requires 10 resolved hands.':ready<3?'WAIT — all three roads must form.':side?`${winner}/3 roads agree under the last-color continuation research rule. Not a measured winning probability.`:'WAIT — fewer than two roads agree; identical hypothetical marks do not vote.';
+  return {version:VERSION,side,confidence:0,ready,pVotes,bVotes,winner,roads,reason,decisionMode:'REGULAR_THREE_ROAD_RESEARCH'};
 }
-function streak(s,end){
-  if(end<1)return 0;
-  let n=1;
-  for(let i=end-1;i>0&&s[i-1]===s[end-1];i--)n++;
-  return n;
+function predict(){const h=state.hands||[],key=h.map(x=>x.r).filter(x=>x==='P'||x==='B').join('');if(key!==cacheKey){cacheKey=key;cache=decide(h)}return cache;}
+function replay(hands,mode){
+  const clean=(hands||[]).filter(h=>h&&(h.r==='P'||h.r==='B'));
+  let wins=0,losses=0,wait=0;
+  for(let i=10;i<clean.length;i++){
+    const q=decide(clean.slice(0,i),mode);
+    if(!q.side){wait++;continue;}
+    if(q.side===clean[i].r)wins++;else losses++;
+  }
+  return {wins,losses,wait,n:wins+losses,rate:wins+losses?100*wins/(wins+losses):null};
 }
-function rhythmSimilarity(live,hist,at){
-  const k=Math.min(10,live.length-1,at-1);
-  if(k<5)return 0;
-  let hit=0,total=0;
-  for(let d=1;d<=k;d++){
-    const lw=live[live.length-d]===live[live.length-d-1];
-    const hw=hist[at-d]===hist[at-d-1];
-    const w=1+(k-d)*.06;
-    hit+=(lw===hw?w:0);total+=w;
-  }
-  const runDifference=Math.abs(streak(live,live.length)-streak(hist,at));
-  const streakMatch=1-Math.min(1,runDifference/5);
-  return .83*(hit/total)+.17*streakMatch;
+function showReplay(){
+  const out=document.getElementById('v621DerivedReplayResults');
+  if(!out)return;
+  const h=state.hands||[];
+  const results=[['Original', 'regular'],['Reversal','reversal'],['Rhythm','rhythm']].map(([name,mode])=>{
+    const r=replay(h,mode);return `${name}: ${r.wins}W–${r.losses}L • ${r.rate===null?'—':r.rate.toFixed(2)+'%'} • ${r.wait} WAIT`;
+  });
+  out.textContent=results.join(' | ')+' • Replay only; not a prediction of future results.';
 }
-function beadVertical(live,hist,at){
-  // Six-row Bead Plate relationship: compare same-row repeats at lag six,
-  // rather than assuming the historical shoe's absolute P/B colors must match.
-  let hit=0,total=0;
-  for(const d of [1,2,3,4,5,6]){
-    if(live.length-d-6<0||at-d-6<0)continue;
-    const la=live[live.length-d]===live[live.length-d-6];
-    const ha=hist[at-d]===hist[at-d-6];
-    hit+=la===ha?1:0;total++;
-  }
-  return total?hit/total:.5;
-}
-function roadSimilarity(livePrep,histPrep,at){
-  const strengths=[.46,.32,.22];
-  let total=0,weighted=0,used=0,summary=[];
-  for(let j=0;j<3;j++){
-    const l=livePrep.marks[j],h=histPrep.marks[j],end=histPrep.counts[j][at];
-    const k=Math.min(11,l.length,end);
-    if(k<4)continue;
-    let eq=0,ew=0,trans=0,tw=0;
-    for(let d=1;d<=k;d++){
-      const w=1+(k-d)*.09;
-      eq+=(l[l.length-d]===h[end-d]?w:0);ew+=w;
-      if(d<k){
-        const lt=l[l.length-d]===l[l.length-d-1];
-        const ht=h[end-d]===h[end-d-1];
-        trans+=(lt===ht?w:0);tw+=w;
-      }
-    }
-    const sim=.80*eq/ew+.20*(tw?trans/tw:.5);
-    weighted+=sim*strengths[j];total+=strengths[j];used++;
-    summary.push({key:['eye','small','roach'][j],similarity:sim,marks:k});
-  }
-  return {similarity:total?weighted/total:0,used,summary};
-}
-function matchingCandidate(livePrep,histPrep,at){
-  const live=livePrep.sequence,hist=histPrep.sequence;
-  const road=roadSimilarity(livePrep,histPrep,at);
-  if(road.used<2 || road.similarity<.55)return null;
-  const rhythm=rhythmSimilarity(live,hist,at);
-  if(rhythm<.47)return null;
-  const bead=beadVertical(live,hist,at);
-  const similarity=.70*road.similarity+.25*rhythm+.05*bead;
-  if(similarity<.62)return null;
-  // Historic P/B inversion and sliding locations are naturally supported by
-  // repeat/switch transformations. Inverting P/B does NOT invert derived
-  // road red/blue colors, which represent structure rather than P/B sides.
-  const repeated=hist[at]===hist[at-1];
-  const side=repeated?live[live.length-1]:flip(live[live.length-1]);
-  return {side,repeated,similarity,roadSimilarity:road.similarity,
-    rhythmSimilarity:rhythm,beadSimilarity:bead,position:at,roadsUsed:road.used};
-}
-function compute(){
-  const live=norm(typeof currentSequence==='function'?currentSequence().join(''):'');
-  const pool=activePatternLibrary(); // V510: selected RED/BLACK or COMBINED only
-  const color=sourceColor();
-  const fingerprint=pool.map(x=>{
-    const s=typeof x==='string'?x:(x?.sequence||'');
-    return String(x?.id||'')+':'+String(s).length+':'+String(s).slice(-6);
-  }).join(';');
-  const key=[color,window.__v510ScopeEpoch||0,live,fingerprint,
-    typeof v452IgnoreTies==='function'&&v452IgnoreTies()?'ignore-ties':'ties'].join('|');
-  if(key===cachedKey && cachedSignal)return cachedSignal;
-  const base={side:null,confidence:0,version:VERSION,adaptive:true,
-    reason:'WAIT — not enough comparable saved-shoe rhythm evidence.',
-    rhythm:'historical-repeat-switch',decisionMode:'WAIT',
-    shoesSearched:0,matchedShoes:0,qualifiedRoads:0,
-    roadRhythmEvidence:{},sourceColor:color,
-    sourceContract:{version:VERSION,libraryOnly:true,rhythmOnly:true,
-      selectedColorOnly:true,oneVotePerUniqueShoe:true,sliding:true,
-      invertedPBByRepeatSwitch:true,beadSixRowRhythm:true,
-      currentShoeNextHandExcluded:true,otherAIInfluence:false,
-      roadOnlyFallback:false,mainRoadBias:false,verifiedWinProbability:false}};
-  if(live.length<minHands){
-    base.reason=`WAIT — need ${minHands} non-tie live hands for historical rhythm matching (${live.length} entered).`;
-    cachedKey=key;cachedSignal=base;return base;
-  }
-  const l=prepare(live);
-  if(l.marks.filter(x=>x.length>=4).length<2){
-    base.reason='WAIT — two derived roads need at least four live marks each.';
-    cachedKey=key;cachedSignal=base;return base;
-  }
-  const unique=new Set(),bestVotes=[];
-  for(const shoe of pool){
-    const seq=norm(typeof shoe==='string'?shoe:shoe?.sequence);
-    if(seq.length<12||unique.has(seq))continue;
-    unique.add(seq);
-    // A saved copy of THIS exact live prefix can recognize the shoe, but may
-    // not supply the unseen next result in leave-in or live operation.
-    if(seq.length>live.length && seq.startsWith(live))continue;
-    const historical=prepare(seq);
-    let best=null;
-    for(let at=10;at<seq.length;at++){
-      const hit=matchingCandidate(l,historical,at);
-      if(hit && (!best || hit.similarity>best.similarity))best=hit;
-    }
-    if(best)bestVotes.push(best);
-  }
-  base.shoesSearched=unique.size;
-  bestVotes.sort((a,b)=>b.similarity-a.similarity);
-  const votes=bestVotes.slice(0,30); // one best continuation from each distinct shoe
-  let p=0,b=0,pCount=0,bCount=0,repeats=0,switches=0,simSum=0;
-  for(const vote of votes){
-    const weight=Math.pow(vote.similarity,5);
-    simSum+=vote.similarity;
-    if(vote.side==='P'){p+=weight;pCount++}else{b+=weight;bCount++}
-    if(vote.repeated)repeats++;else switches++;
-  }
-  const count=votes.length,agreement=count?Math.max(p,b)/(p+b):.5;
-  base.matchedShoes=count;
-  base.roadRhythmEvidence={matchingShoes:count,totalCandidateShoes:bestVotes.length,
-    pCount,bCount,repeats,switches,meanSimilarity:count?simSum/count:0,
-    weightedAgreement:agreement};
-  if(count<3 || Math.max(pCount,bCount)<2 || agreement<.515){
-    base.reason=`WAIT — ${count} unique ${color.toUpperCase()} library matches; ${pCount} Player / ${bCount} Banker historical rhythm continuations. Need 3 matching shoes, 2 agreeing, and 51.5% weighted agreement.`;
-  }else{
-    base.side=p>b?'P':'B';
-    // A bounded signal-strength indicator, NEVER an observed accuracy / probability.
-    base.confidence=clamp(Math.round(49+Math.min(8,(agreement-.5)*28)+
-      Math.min(3,count/10)+Math.min(3,(simSum/count-.68)*22)),50,63);
-    base.decisionMode='LIBRARY_RHYTHM';
-    base.reason=`LIBRARY + RHYTHM — ${base.side==='P'?'PLAYER':'BANKER'}; ${count} distinct ${color.toUpperCase()} saved shoes, ${pCount} P / ${bCount} B next-hand rhythm matches (${repeats} repeat / ${switches} switch). 3-road structural rhythm 70%, repeat/switch 25%, Bead 6-row rhythm 5%. Signal ${base.confidence} is NOT verified odds.`;
-  }
-  cachedKey=key;cachedSignal=base;
-  return base;
-}
-function predict(){return compute();}
-try{derivedRoadSequenceAI=predict;window.derivedRoadSequenceAI=predict;}
-catch(e){console.error('V517 Derived Road install error',e)}
-window.__V517_DERIVED_LIBRARY_RHYTHM__={version:VERSION,predict,prepare,
-  roadSimilarity,matchingCandidate,clearCache(){cachedKey='';cachedSignal=null;prepCache.clear()}};
 function paint(){
-  const independent=document.getElementById('derivedIndependentFinal');
-  if(independent){
-    const header=independent.querySelector('div[style*="font-weight:800"]');
-    if(header)header.textContent='INDEPENDENT DERIVED ROAD AI — LIBRARY + RHYTHM ONLY';
-    const explain=independent.querySelector('div[style*="margin-top:7px"]');
-    if(explain)explain.textContent='V550: More frequent REAL predictions. Searches only saved shoes for matching Big Eye, Small, Cockroach and repeat/switch rhythm, including sliding locations and inverted P/B via repeat/switch. The chosen RED/BLACK library is respected. One vote per unique saved shoe. No other AI votes, road-rule fallback, or lookahead. More frequent calls use looser gates (3 distinct shoes, 2 agreeing, 51.5% agreement). This is unverified and may increase losses; signal is not a win probability.';
-    const wt=document.getElementById('derivedIndependentWeights');
-    if(wt)wt.textContent='Library matching: all three derived roads, 25% rhythm, 5% bead shape • more frequent calls';
-  }
-  const top=document.querySelector('.road-predict-title');
-  if(top)top.textContent='Derived Road AI V550 — Higher Call Frequency (3 Roads + Rhythm)';
-  const details=document.getElementById('v511DerivedBeadEvidence');
-  const s=compute(),m=s.roadRhythmEvidence||{};
-  if(details)details.textContent=`V550 LIBRARY ONLY • ${s.sourceColor.toUpperCase()} • ${s.matchedShoes||0} unique matches • ${m.pCount||0} P / ${m.bCount||0} B • no standalone Bead/road-rule fallback`;
-  const l=document.getElementById('v358DerivedConfidence')?.parentElement?.querySelector('span');
-  if(l)l.textContent='SIGNAL (NOT ODDS)';
+  const q=predict(), set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v};
+  const title=document.querySelector('.road-predict-title');if(title)title.textContent='Regular 3-Road AI — Equal-Weight Research';
+  const label=document.getElementById('v358DerivedConfidence')?.parentElement?.querySelector('span');if(label)label.textContent='ROAD AGREEMENT';
+  set('v358DerivedConfidence',q.side?`${q.winner}/3`:'—');
+  set('v358DerivedReason',q.reason);
+  set('v511DerivedBeadEvidence','Current shoe only • no Bead Plate, saved-shoe matching or other AI votes.');
+  const color=m=>m==='R'?'RED':m==='B'?'BLUE':'—';
+  ['eye','small','roach'].forEach((k,i)=>{const r=q.roads[i];set(k+'Next',r.side==='P'?'PLAYER':r.side==='B'?'BANKER':'WAIT');set(k+'NextPct',`Last color ${color(r.expected)} • P→${color(r.pMark)} / B→${color(r.bMark)}`)});
 }
-const oldRender=window.render;
-if(typeof oldRender==='function'){
-  const wrapped=function(){const out=oldRender.apply(this,arguments);try{paint()}catch(e){}return out};
-  window.render=wrapped;try{render=wrapped}catch(e){}
-}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(paint,120),{once:true});
-else setTimeout(paint,120);
+try{derivedRoadSequenceAI=predict;window.derivedRoadSequenceAI=predict}catch(e){console.warn('Regular 3-road installation',e)}
+window.__REGULAR_THREE_ROAD_RESEARCH__={version:VERSION,predict,decide,paint,replay};
+const replayButton=document.getElementById('v621DerivedReplayButton');
+if(replayButton)replayButton.addEventListener('click',showReplay);
+
+// Keep the original verified results separately so they are not credited to the new rule.
+try{if(!state.v620DerivedAccuracyArchive){const a=state.accuracyVerified;state.v620DerivedAccuracyArchive={previous:a?.models?.derivedorig||null,calibration:state.confidenceCalibrationV198?.derivedLedger||[]};if(a?.models)delete a.models.derivedorig;if(a?.pending)delete a.pending.derivedorig;if(state.confidenceCalibrationV198)state.confidenceCalibrationV198.derivedLedger=[];persist();window.__armVerifiedPredictions?.();}}catch(e){console.warn('Regular 3-road accuracy migration',e)}
+const oldRender=window.render;if(typeof oldRender==='function'){const wrapped=function(){const out=oldRender.apply(this,arguments);try{paint()}catch(e){}return out};window.render=wrapped;try{render=wrapped}catch(e){}}
+paint();[300,1000,2000].forEach(ms=>setTimeout(paint,ms));
 })();
 </script>
 <script data-v127-order="51" id="main-road-future-v55-optimized-accuracy" type="application/x-v127-deferred">
@@ -20548,7 +20394,8 @@ function paint(){
   if(!document.getElementById('v358DerivedResultPanel'))return;
   const z=signal(),a=accuracy();
   set('v358DerivedResult',z.side==='P'?'PLAYER':z.side==='B'?'BANKER':'WAIT');
-  set('v358DerivedConfidence',z.side?z.confidence.toFixed(1)+'%':'—');
+  const regular=window.__REGULAR_THREE_ROAD_RESEARCH__?.predict();
+  set('v358DerivedConfidence',regular?(regular.side?regular.winner+'/3':'—'):(z.side?z.confidence.toFixed(1)+'%':'—'));
   set('v358DerivedAccuracy',a.rate==null?'—':a.rate.toFixed(1)+'%');
   set('v358DerivedWL',`${a.w}W-${a.l}L • N=${a.n}`);
   set('v358DerivedReason',z.reason||'Waiting for qualified derived-road evidence.');
