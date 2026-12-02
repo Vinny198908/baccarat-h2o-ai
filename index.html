@@ -21333,6 +21333,18 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
 })();
 </script>
+<script id="all-ai-stage-reporting">
+(function(){'use strict';
+ const $=id=>document.getElementById(id), ranges=['1–20','21–45','46–60','61+'];
+ const bucket=h=>!Number.isInteger(h)||h<1?null:h<=20?0:h<=45?1:h<=60?2:3;
+ function summarize(rows){const groups=ranges.map(()=>({w:0,l:0}));let missing=0;for(const r of rows){const i=bucket(r.hand);if(i===null){missing++;continue}groups[i][r.win?'w':'l']++}return {groups,missing};}
+ const fmt=(w,l)=>w+l?(100*w/(w+l)).toFixed(1)+'% (N='+ (w+l)+')':'—';
+ function render(host,id,rows,note,manual=false){if(!host)return;let d=$(id);if(!d){d=document.createElement('details');d.id=id;d.style.cssText='margin:9px 0;padding:8px;border:1px solid #567493;border-radius:8px;color:inherit';d.innerHTML='<summary style="cursor:pointer;font-weight:800;font-size:12px;min-height:28px;line-height:28px">SHOE STAGE ACCURACY <span style="font-weight:400;color:#aec5d7">• tap to expand / minimize</span></summary><table style="width:100%;font-size:11px;text-align:left;border-collapse:collapse"><thead><tr><th>Hands</th><th>W / L</th><th>Accuracy</th></tr></thead><tbody>'+ranges.map(r=>'<tr><td>'+r+'</td><td></td><td></td></tr>').join('')+'</tbody></table><div class="stage-late" style="font-size:11px;margin-top:7px"></div><div class="stage-note" style="font-size:11px;margin-top:5px;color:#aec5d7"></div>';if(manual){const label=document.createElement('label');label.style.cssText='display:block;font-size:11px;margin-top:8px';label.textContent='Actual graded hand # (including ties, optional): ';const input=document.createElement('input');input.id=id+'Hand';input.type='number';input.min='1';input.max='250';input.inputMode='numeric';input.placeholder='Unknown';input.style.cssText='width:90px;padding:6px';label.append(input);d.append(label);}host.append(d);}
+ const a=summarize(rows);d.querySelectorAll('tbody tr').forEach((tr,i)=>{const g=a.groups[i];tr.cells[1].textContent=g.w+'W / '+g.l+'L';tr.cells[2].textContent=fmt(g.w,g.l)});const early=a.groups.slice(0,2).reduce((x,g)=>[x[0]+g.w,x[1]+g.l],[0,0]),late=a.groups.slice(2).reduce((x,g)=>[x[0]+g.w,x[1]+g.l],[0,0]);d.querySelector('.stage-late').textContent='Hands 1–45: '+fmt(...early)+' • After hand 45: '+fmt(...late);d.querySelector('.stage-note').textContent=note+(a.missing?' '+a.missing+' calls without known hand position excluded.':'')+' Descriptive only; small samples are unreliable.';}
+ function manualHand(id){const el=$(id+'Hand');if(!el)return null;const n=Number(el.value);el.value='';return Number.isInteger(n)&&n>=1&&n<=250?n:null;}
+ window.__ALL_AI_STAGE_REPORT__={bucket,summarize,render,manualHand};
+})();
+</script>
 <script id="v422-streak-monitor">
 // V590: Visible predictors only; removed V572 experimental copies excluded; pre-result W/L only.
 (function(){'use strict';
@@ -21385,6 +21397,12 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
  const MAX=10000; // Retain a long graded record, not just the last 20; older stored counts remain intact.
  const journal=Object.fromEntries(models.map(([name])=>[name,[]]));
  const jsonRead=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||'null')??fallback}catch(_){return fallback}};
+ const STAGE_KEY='baccarat-all-ai-stage-v1';
+ const stageRows=jsonRead(STAGE_KEY,{})||{};
+ const stageEligible=name=>!/^Automatic /.test(name)&&name!=='3-Road Translation AI';
+ for(const [name] of models)if(!Array.isArray(stageRows[name]))stageRows[name]=[];
+ const stageHosts={'seqAiSide':'sequenceAiPanel','futureFinal':'mainRoadFutureTest','v358DerivedResult':'v358DerivedResultPanel','v566PlayerPick':'v566PlayerPanel','v566BankerPick':'v566BankerPanel'};
+ function paintAllStages(){const api=window.__ALL_AI_STAGE_REPORT__;if(!api)return;for(const [name,id] of activeModels()){if(!stageEligible(name))continue;const node=$(id),host=$(stageHosts[id])||node?.closest('.analyzer, section')||node?.parentElement?.parentElement;if(host)api.render(host,'allStage-'+id,stageRows[name], 'Independent streak-monitor calls from this update onward; not the native accuracy ledger. Reset via the Streak Monitor or master accuracy reset.');}}
  const stored=jsonRead(KEY,{});
  for(const [name] of models){
    const aliases=name==='Bead Plate History AI'?['Bead History AI']:[];
@@ -21427,6 +21445,7 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
 
  function persist(){
    try{localStorage.setItem(KEY,JSON.stringify(journal));
+    localStorage.setItem(STAGE_KEY,JSON.stringify(stageRows));
     localStorage.setItem(STACK_KEY,JSON.stringify({last,gradeStack:gradeStack.slice(-80)}))}
    catch(_){}
  }
@@ -21452,6 +21471,7 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
  function paint(){
    const root=$('v422StreakRows'),table=$('v423TrustTable');if(!root||!table)return;
    const installed=activeModels();
+   paintAllStages();
    root.replaceChildren();let hot=0,alt=0;
    for(const [name,id] of installed){
      const a=latest(name),tail=a.slice(-6).join('');
@@ -21518,7 +21538,7 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
    }
    if(cur!==last){
      const prev=gradeStack.at(-1),undo=prev&&prev.after===last&&prev.before===cur;
-     if(undo){gradeStack.pop();for(const [name,g] of prev.updated){if(journal[name]?.at(-1)===g)journal[name].pop()}}
+     if(undo){gradeStack.pop();for(const [name,g] of prev.updated){if(journal[name]?.at(-1)===g)journal[name].pop();if(prev.stageRecorded&&stageEligible(name)){const row=stageRows[name]?.at(-1);if(row?.hand===last.length&&row.win===(g==='W'))stageRows[name].pop()}}}
      else if(cur.length===last.length+1&&cur.startsWith(last)){
        const actual=cur.at(-1),updated=[];
        // Never grade imported/synchronized history or an un-locked result.
@@ -21529,9 +21549,9 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
          // render hides one of those panels during the asynchronous commit.
          for(const [name,pick] of Object.entries(locked)){
           if(!Object.prototype.hasOwnProperty.call(journal,name)||(pick!=='P'&&pick!=='B'))continue;
-          const g=pick===actual?'W':'L';journal[name].push(g);journal[name]=journal[name].slice(-MAX);updated.push([name,g]);}
+          const g=pick===actual?'W':'L';journal[name].push(g);journal[name]=journal[name].slice(-MAX);updated.push([name,g]);if(stageEligible(name)){stageRows[name].push({hand:cur.length,win:g==='W'});if(stageRows[name].length>MAX)stageRows[name].shift();}}
        }
-       gradeStack.push({before:last,after:cur,updated});gradeStack=gradeStack.slice(-80);
+       gradeStack.push({before:last,after:cur,updated,stageRecorded:true});gradeStack=gradeStack.slice(-80);
      }else gradeStack=[]; // Reset/import/bulk-edit: never grade.
      last=cur;preInput=null;snapshots=capture();persist();paint();return;
    }
@@ -21543,7 +21563,7 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
      }
    }
  }catch(e){const el=$('v422Summary');if(el)el.textContent='Streak grade diagnostic: '+String(e?.message||e).slice(0,150)}}
- function reset(){for(const [name] of models)journal[name]=[];gradeStack=[];preInput=null;last=seq();snapshots=capture();lastRoster=activeModels().map(([name])=>name).join('\u0001');persist();paint()}
+ function reset(){for(const [name] of models){journal[name]=[];stageRows[name]=[];}gradeStack=[];preInput=null;last=seq();snapshots=capture();lastRoster=activeModels().map(([name])=>name).join('\u0001');persist();paint()}
  // V561: the real result input handler uses stopImmediatePropagation at
  // document capture. A later document click listener CANNOT see that click.
  // These direct transaction hooks are the sole way to grade live entries.
@@ -24197,6 +24217,7 @@ function enhancedVote(){
 function vote(){return d.matcher==='original'?originalVote():enhancedVote()}
 function stats(){let w=0,l=0;for(const row of d.grades){if((row.matcher||'original')!==d.matcher)continue;if(row.ok===true)w++;else if(row.ok===false)l++}return {w,l}}
 function refreshView(){
+ window.__ALL_AI_STAGE_REPORT__?.render($('beadHistoryAiPanel'),'allStage-manual1',d.grades.filter(r=>(r.matcher||'original')===d.matcher).map(r=>({hand:r.stageHand,win:r.ok===true})), 'Manual grading: enter actual hand number before grading; derived marks are not actual hands. Selected matcher only.',true);
  const current=d.marks[d.road],road=$('v591DerivedRoadDisplay');
  if(road){road.replaceChildren();let spots=[];
   try{if(typeof roadPositionsFromMarks==='function')spots=roadPositionsFromMarks(current)}catch(e){}
@@ -24258,7 +24279,7 @@ function grade(actual){
  if(!enabled||!['P','B'].includes(actual))return;
  const p=d.pending,key=modePickKey();
  if(!p||p.key!==key){set('beadHistReason','No new official P/B prediction to grade. Enter another derived mark after a settled hand.');return}
- d.grades.push({key,road:d.road,matcher:p.matcher||d.matcher,side:p.side,actual,ok:p.side===actual});
+ d.grades.push({key,road:d.road,matcher:p.matcher||d.matcher,side:p.side,actual,ok:p.side===actual,stageHand:window.__ALL_AI_STAGE_REPORT__?.manualHand('allStage-manual1')??null});
  d.lastSettled=key;d.pending=null;latest=null;save();refreshView();
 }
 function undo(){
@@ -24429,6 +24450,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   spots.forEach((spot,i)=>{const dot=document.createElement('div');dot.className='v591-derived-dot'+(marks[i]==='B'?' blue':'');dot.style.gridColumn=String((spot.col||0)+1);dot.style.gridRow=String((spot.row||0)+1);dot.title=`${types[d.road].name} mark ${i+1}: ${marks[i]==='R'?'RED':'BLUE'}`;board.appendChild(dot)});
  }
  function refresh(){
+  window.__ALL_AI_STAGE_REPORT__?.render($('v597TranslationPanel'),'allStage-manual2',d.grades.filter(r=>(r.matcher||'original')===d.matcher).map(r=>({hand:r.stageHand,win:r.ok===true})), 'Independent Road 2 manual grades; enter actual hand number before grading. Selected matcher only.',true);
   const panel=$('v597SecondStation');if(!panel)return;
   panel.classList.toggle('v597-is-derived',enabled);
   $('v597Enabled').checked=enabled;$('v597RoadType').value=d.road;$('v597Frequency').value=d.frequency;
@@ -24475,7 +24497,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   if(!enabled||!['P','B'].includes(actual))return;
   const p=d.pending,k=key();
   if(!p||p.key!==k){set('v597Reason','No fresh official AI 2 prediction to grade. Enter another red/blue mark or wait for a qualified match.');return}
-  d.grades.push({key:k,road:d.road,matcher:p.matcher,side:p.side,actual,ok:p.side===actual,session:d.session});
+  d.grades.push({key:k,road:d.road,matcher:p.matcher,side:p.side,actual,ok:p.side===actual,session:d.session,stageHand:window.__ALL_AI_STAGE_REPORT__?.manualHand('allStage-manual2')??null});
   d.pending=null;persist();refresh();
  }
  function undo(){
@@ -24683,7 +24705,7 @@ function mount(){const anchor=document.querySelector('.app');if(!anchor)return f
  return true;
 }
 function put(id,value){const el=$(id);if(el)el.textContent=value}
-function paint(){if(!mount())return;const p=PB(RAW()),r=ledger.pending?.result||decide(p,'',RAW()),graded=ledger.wins+ledger.losses,total=graded+ledger.waits;
+function paint(){if(!mount())return;window.__ALL_AI_STAGE_REPORT__?.render($('v600PatternDiscovery'),'allStage-pattern',ledger.rows.filter(r=>r.kind==='WIN'||r.kind==='LOSS').map(r=>({hand:typeof r.after==='string'?r.after.length:null,win:r.kind==='WIN'})), 'Native retained grading history (up to 800 entries); older aggregate counts are not assigned to stages.');const p=PB(RAW()),r=ledger.pending?.result||decide(p,'',RAW()),graded=ledger.wins+ledger.losses,total=graded+ledger.waits;
  const shown=ledger.enabled?r.pick:null;
  put('v600Pick',name(shown));const e=$('v600Pick');if(e)e.dataset.side=shown||'WAIT';
  put('v600Lean',name(ledger.enabled?r.lean:null));put('v600Pattern',r.motif);
