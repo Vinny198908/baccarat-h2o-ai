@@ -25488,7 +25488,8 @@ function roads(seq){
  return [1,2,3].map(o=>{let out='';for(let c=o;c<cols.length;c++)for(let r=c===o?1:0;r<cols[c].length;r++){let red=r===0?cols[c-1].length===cols[c-1-o].length:(cols[c-o].length>=r+1)===(cols[c-o].length>=r);out+=red?'R':'B'}return out});
 }
 function normalized(raw){const uniq=new Map();for(const x of raw){const seq=String(typeof x==='string'?x:x?.sequence||'').toUpperCase().replace(/[^BP]/g,'');if(seq.length>=11&&!uniq.has(seq))uniq.set(seq,seq)}return [...uniq.values()]}
-function run(raw){
+function run(raw,replayIndex=-1){
+ const replay=[];
  const shoes=normalized(raw), tables=Array.from({length:4},()=>new Map()), rows=[];
  function insert(t,key,id,v){if(key.length!==K)return;let b=t.get(key);if(!b)t.set(key,b=new Map());let a=b.get(id);if(!a)b.set(id,a=[0,0]);a[v]++}
  for(const [id,seq] of shoes.entries()){
@@ -25508,13 +25509,14 @@ function run(raw){
   }
   const main=evidence(tables[3],row.main,exclude);const rd=informative?sum/informative:null;const mainDelta=main===null?null:main-.5;
   const scores={blend:rd===null?null:(mainDelta===null?rd:.9*rd+.1*mainDelta),roadsOnly:rd,mainOnly:mainDelta};
+  if(mode==='heldOut'&&row.id===replayIndex){const score=scores.blend;replay.push({hand:replay.length+11,pick:score===null||Math.abs(score)<1e-12?'WAIT':score>0?'BANKER':'PLAYER',actual:row.next,informative});}
   for(const [name,score] of Object.entries(scores)){if(score===null||Math.abs(score)<1e-12)continue;const pick=score>0?'B':'P',s=stats[name];s.n++;s.w+=Number(pick===row.next);s.banker+=Number(row.next==='B');s.bankerPick+=Number(pick==='B')}
  }
  results[mode]=stats;
  }
- return {shoes:shoes.length,hands:shoes.reduce((n,s)=>n+s.length,0),eligible:rows.length,results};
+ return {shoes:shoes.length,hands:shoes.reduce((n,s)=>n+s.length,0),eligible:rows.length,results,replay};
 }
-root.ThreeRoadHistoricalAudit=Object.freeze({run,roads});
+root.ThreeRoadHistoricalAudit=Object.freeze({run,roads,normalized});
 })(typeof globalThis==='object'?globalThis:this);
 
 
@@ -25525,10 +25527,43 @@ function boot(){
  if(document.getElementById('threeRoadHistoryAuditPanel'))return;
  const panel=document.createElement('section');panel.id='threeRoadHistoryAuditPanel';panel.style.cssText='margin:12px auto;padding:14px;border:1px solid #70869d;border-radius:12px;background:#152332;color:#edf4fa;font:14px/1.5 system-ui,sans-serif;max-width:1050px;box-sizing:border-box';
  const details=document.createElement('details');details.open=true;panel.appendChild(details);
- const summary=document.createElement('summary');summary.style.cssText='font-weight:700;cursor:pointer;font-size:16px';summary.textContent='3-Road Historical Sequence AI · Research simulation';details.appendChild(summary);
+ const summary=document.createElement('summary');summary.style.cssText='font-weight:700;cursor:pointer;font-size:16px';summary.textContent='3-Road Historical Sequence AI · Prediction replay';details.appendChild(summary);
  function el(tag,msg){const x=document.createElement(tag);if(msg)x.textContent=msg;details.appendChild(x);return x}
  el('p','Big Eye, Small and Cockroach: each road is searched as its own red/blue sequence. Main Road contributes 10% when available; no Bead Plate. Ties are excluded. Fixed six-mark windows, at least five distinct historical shoes per road. Equal vote per shoe; informative derived roads are averaged.');
- el('p','Research only: no live picks or changes to existing AI engines, accuracy counters, saved shoes or settings. Leave-in replay includes the target shoe and can leak its outcomes. Held-out replay excludes the entire target shoe.');
+ el('p','Offline prediction replay only. The selected saved shoe is excluded from training. No changes to other AI engines, their accuracy counters, saved shoes or settings. Leave-in replay may leak outcomes.');
+ const replayBox=el('div','');replayBox.style.cssText='border:1px solid #70869d;border-radius:10px;padding:12px;margin:12px 0';
+ const add=(tag,msg)=>{const e=document.createElement(tag);e.textContent=msg;replayBox.appendChild(e);return e};
+ add('strong','HELD-OUT PREDICTION DISPLAY');
+ const pickText=add('div','WAIT — select a saved shoe');pickText.style.cssText='font-size:24px;font-weight:800;margin:8px 0;color:#edf4fa';
+ const detail=add('div','Recorded outcomes only. No live predictions.');
+ const scoreText=add('div','Wins: 0 · Losses: 0 · Waits: 0 · Accuracy: —');
+ const stageLabels=['Early (11–25)','Middle (26–45)','Late (46–60)','End (61+)'];
+ const stageIndex=hand=>hand<=25?0:hand<=45?1:hand<=60?2:3;
+ const freshStages=()=>stageLabels.map(()=>({wins:0,losses:0,waits:0}));
+ let stages=freshStages();
+ const stageHeading=add('strong','SHOE STAGE ACCURACY · HELD-OUT REPLAY');stageHeading.style.cssText='display:block;margin:12px 0 5px';
+ const stageNote=add('div','Based on non-tie hand number. WAIT is excluded from accuracy. Resets on each new replay.');stageNote.style.cssText='font-size:12px;opacity:.85;margin-bottom:6px';
+ const stageWrap=add('div','');stageWrap.style.overflowX='auto';
+ const stageTable=document.createElement('table');stageTable.style.cssText='width:100%;border-collapse:collapse;font-size:13px;color:inherit';stageWrap.appendChild(stageTable);
+ function stageRow(values,header=false){const tr=document.createElement('tr');const cells=values.map(value=>{const c=document.createElement(header?'th':'td');c.textContent=value;c.style.cssText='padding:6px 4px;border-bottom:1px solid #536577;text-align:left;white-space:nowrap';tr.appendChild(c);return c});stageTable.appendChild(tr);return cells;}
+ stageRow(['Stage','W','L','WAIT','Accuracy'],true);
+ const stageCells=stageLabels.map(label=>stageRow([label,'0','0','0','—']));
+ function paintStages(){stages.forEach((v,i)=>{const c=stageCells[i];c[1].textContent=String(v.wins);c[2].textContent=String(v.losses);c[3].textContent=String(v.waits);c[4].textContent=v.wins+v.losses?(100*v.wins/(v.wins+v.losses)).toFixed(2)+'%':'—';});}
+ function recordStage(hand,outcome){const v=stages[stageIndex(hand)];if(outcome==='WIN')v.wins++;else if(outcome==='LOSS')v.losses++;else v.waits++;paintStages();}
+ function resetStages(){stages=freshStages();paintStages();}
+
+ const selector=add('select','');selector.setAttribute('aria-label','Saved shoe for replay');selector.style.cssText='max-width:100%;margin:8px 0;display:block';
+ const load=add('button','Load saved shoes');load.type='button';
+ const play=add('button','Start replay');play.type='button';play.disabled=true;
+ const next=add('button','Reveal actual result');next.type='button';next.disabled=true;
+ for(const x of [load,play,next])x.style.cssText='margin:5px 5px 5px 0;padding:8px 10px';
+ let dataset=[], timeline=[], pos=0, revealed=false, wins=0, losses=0, waits=0;
+ function renderPick(){const r=timeline[pos];if(!r){pickText.textContent='Replay complete';detail.textContent='All eligible positions scored.';next.disabled=true;return}pickText.textContent=r.pick;detail.textContent=`Non-tie hand ${r.hand} · ${r.informative} informative derived roads · actual result hidden`;next.textContent='Reveal actual result';next.disabled=false;revealed=false;}
+ function loadShoes(){try{let raw=[];if(typeof state!=='undefined')raw=[...(state.redPatternLibrary||[]),...(state.blackPatternLibrary||[])];dataset=globalThis.ThreeRoadHistoricalAudit.normalized(raw);selector.replaceChildren();dataset.forEach((seq,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=`Saved shoe ${i+1} (${seq.length} non-tie hands)`;selector.appendChild(o)});timeline=[];next.disabled=true;play.disabled=!dataset.length;pickText.textContent=dataset.length?'WAIT — choose a saved shoe':'WAIT — no saved shoes available';detail.textContent=`${dataset.length} unique saved shoes loaded. Choose a shoe to replay.`;scoreText.textContent='Wins: 0 · Losses: 0 · Waits: 0';}catch(e){play.disabled=true;detail.textContent='Could not load saved shoes: '+String(e.message||e)}}
+ load.addEventListener('click',loadShoes);
+ play.addEventListener('click',()=>{const i=Number(selector.value);if(!dataset[i])return;play.disabled=true;next.disabled=true;pickText.textContent='Preparing replay…';setTimeout(()=>{try{timeline=globalThis.ThreeRoadHistoricalAudit.run(dataset,i).replay;pos=0;wins=losses=waits=0;resetStages();scoreText.textContent='Wins: 0 · Losses: 0 · Waits: 0 · Accuracy: —';renderPick()}catch(e){detail.textContent='Replay unavailable: '+String(e.message||e)}finally{play.disabled=false}},0)});
+ next.addEventListener('click',()=>{const r=timeline[pos];if(!r)return;if(revealed){pos++;renderPick();return}const actual=r.actual==='B'?'BANKER':'PLAYER';const outcome=r.pick==='WAIT'?'WAIT':r.pick===actual?'WIN':'LOSS';if(outcome==='WIN')wins++;else if(outcome==='LOSS')losses++;else waits++;recordStage(r.hand,outcome);detail.textContent=`Non-tie hand ${r.hand} · actual ${actual} · ${outcome}`;scoreText.textContent=`Wins: ${wins} · Losses: ${losses} · Waits: ${waits} · Accuracy: ${wins+losses?(100*wins/(wins+losses)).toFixed(2)+'%':'—'}`;revealed=true;next.textContent=pos+1<timeline.length?'Next prediction':'Finish replay'});
+ loadShoes();
  const source=el('p','');const holder=el('div','');holder.style.overflowX='auto';
  const btn=el('button','Run simulation on current saved shoes');btn.type='button';btn.style.cssText='padding:8px 12px;margin-top:8px;cursor:pointer';const status=el('p','');status.setAttribute('role','status');
  function paint(r,label){source.textContent=`${label} · ${r.shoes} unique non-tie sequences · ${r.hands.toLocaleString()} non-tie outcomes · ${r.eligible.toLocaleString()} eligible positions (after 10 non-tie hands).`;
