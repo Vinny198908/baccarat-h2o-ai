@@ -1979,7 +1979,9 @@ document.querySelectorAll('[data-result]').forEach(btn=>{
     settlePendingPrediction(actual);
     settleGPTMirrorPrediction(actual);
 
+    try{window.__THREE_ROAD_CONNECTED_AUDIT__?.before()}catch(e){}
     state.hands.push({r:actual,pp:state.pp,bp:state.bp,special:state.special,ts:Date.now()});
+    try{window.__THREE_ROAD_CONNECTED_AUDIT__?.after()}catch(e){}
     state.scanSnapshot=null;
     state.pp=state.bp=state.special=false;
     document.querySelectorAll('.toggle').forEach(x=>x.classList.remove('active'));
@@ -2013,7 +2015,9 @@ function commitPreviewResult(actual){
   settlePendingPrediction(actual);
   settleBotPrediction(actual);
   settleGPTMirrorPrediction(actual);
-  state.hands.push({r:actual,pp:false,bp:false,special:false,ts:Date.now()});
+  try{window.__THREE_ROAD_CONNECTED_AUDIT__?.before()}catch(e){}
+    state.hands.push({r:actual,pp:false,bp:false,special:false,ts:Date.now()});
+    try{window.__THREE_ROAD_CONNECTED_AUDIT__?.after()}catch(e){}
   state.scanSnapshot=null;
   armNextPrediction();
   armBotPrediction();
@@ -13712,7 +13716,9 @@ window.__V55_1_CALIBRATION__={version:'55.1',sequenceV2Untouched:true,futureDead
     // as a time-sliced queue, then the hand commits once and the UI refresh is staged.
     settleAllQueued(actual,()=>{
       try{
-        state.hands.push({r:actual,pp:isPreview?false:!!state.pp,bp:isPreview?false:!!state.bp,special:isPreview?false:!!state.special,ts:Date.now()});
+        try{window.__THREE_ROAD_CONNECTED_AUDIT__?.before()}catch(e){}
+    state.hands.push({r:actual,pp:isPreview?false:!!state.pp,bp:isPreview?false:!!state.bp,special:isPreview?false:!!state.special,ts:Date.now()});
+    try{window.__THREE_ROAD_CONNECTED_AUDIT__?.after()}catch(e){}
         state.scanSnapshot=null;
         // V561: grade exactly once against the pre-result locked picks before
         // the next-hand AI display can overwrite the previous picks.
@@ -25478,7 +25484,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 </script>
 
-<!-- Independent historical research panel: offline evaluation only. -->
+<!-- Independent connected accuracy audit; no upcoming picks. -->
 <script>
 (function(root){
 'use strict';
@@ -25488,81 +25494,63 @@ function roads(seq){
  return [1,2,3].map(o=>{let out='';for(let c=o;c<cols.length;c++)for(let r=c===o?1:0;r<cols[c].length;r++){let red=r===0?cols[c-1].length===cols[c-1-o].length:(cols[c-o].length>=r+1)===(cols[c-o].length>=r);out+=red?'R':'B'}return out});
 }
 function normalized(raw){const uniq=new Map();for(const x of raw){const seq=String(typeof x==='string'?x:x?.sequence||'').toUpperCase().replace(/[^BP]/g,'');if(seq.length>=11&&!uniq.has(seq))uniq.set(seq,seq)}return [...uniq.values()]}
-function run(raw,replayIndex=-1){
- const shoes=normalized(raw), target=shoes[replayIndex], tables=Array.from({length:4},()=>new Map()), replay=[];
- if(!target)return {replay};
- function insert(t,key,id,v){let b=t.get(key);if(!b)t.set(key,b=new Map());let a=b.get(id);if(!a)b.set(id,a=[0,0]);a[v]++}
+function build(raw){
+ const shoes=normalized(raw), tables=Array.from({length:4},()=>new Map());
  for(const [id,seq] of shoes.entries()){
-  if(id===replayIndex)continue;
   const histories=[...roads(seq).map(x=>x.replace(/R/g,'X').replace(/B/g,'P').replace(/X/g,'B')),seq];
-  histories.forEach((history,r)=>{for(let j=K;j<history.length;j++)insert(tables[r],history.slice(j-K,j),id,history[j]==='B'?0:1)});
+  histories.forEach((history,r)=>{for(let j=K;j<history.length;j++){
+   const t=tables[r],key=history.slice(j-K,j);let bucket=t.get(key);if(!bucket)t.set(key,bucket=new Map());let a=bucket.get(id);if(!a)bucket.set(id,a=[0,0]);a[history[j]==='B'?0:1]++;
+  }});
  }
- function evidence(t,key){const b=t.get(key);if(!b||b.size<MIN)return null;let sum=0;for(const a of b.values())sum+=a[0]/(a[0]+a[1])-.5;return sum/b.size}
- for(let j=10;j<target.length;j++){
-  const key=target.slice(j-K,j), votes=tables.map(t=>evidence(t,key)), derived=votes.slice(0,3).filter(v=>v!==null), main=votes[3];
-  // Require evidence from both source groups; retain the fixed 40/60 split.
-  const score=(derived.length && main!==null) ? .4*derived.reduce((a,b)=>a+b,0)/derived.length+.6*main : null;
-  replay.push({hand:j+1,pick:score===null||Math.abs(score)<1e-12?'WAIT':score>0?'BANKER':'PLAYER',actual:target[j],informative:derived.length});
- }
- return {replay};
+ return {shoes:shoes.length,tables};
 }
-root.ThreeRoadHistoricalAudit=Object.freeze({run,roads,normalized});
+function assess(model,prefix){
+ if(prefix.length<10)return null;
+ const key=prefix.slice(-K);const votes=model.tables.map(t=>{const b=t.get(key);if(!b||b.size<MIN)return null;let sum=0;for(const a of b.values())sum+=a[0]/(a[0]+a[1])-.5;return sum/b.size});
+ const derived=votes.slice(0,3).filter(v=>v!==null), main=votes[3];
+ const score=derived.length&&main!==null?.4*derived.reduce((a,b)=>a+b,0)/derived.length+.6*main:null;
+ return {pick:score===null||Math.abs(score)<1e-12?'WAIT':score>0?'BANKER':'PLAYER',informative:derived.length};
+}
+root.ThreeRoadHistoricalAudit=Object.freeze({build,assess,roads,normalized});
 })(typeof globalThis==='object'?globalThis:this);
 
-
-(function(){
-'use strict';
-function boot(){
- if(document.getElementById('threeRoadHistoryAuditPanel'))return;
+(function(){'use strict';
+ let model=null, libraryKey='', pending=null, records=[], observed='', cutoff=0, ui=null;
+ const seq=()=>originalCurrentSequence().join('');
+ function refreshModel(){const raw=[...(state.redPatternLibrary||[]),...(state.blackPatternLibrary||[])];const normalized=ThreeRoadHistoricalAudit.normalized(raw);const key=normalized.join('|');if(key!==libraryKey||!model){model=ThreeRoadHistoricalAudit.build(normalized);libraryKey=key;}return model;}
+ function sync(){const current=seq();if(current===observed)return;
+ if(!observed.startsWith(current)&&!current.startsWith(observed)){records=[];cutoff=current.length;}
+ else if(!current.length){records=[];cutoff=0;}
+ else if(current.length<observed.length){records=records.filter(r=>r.raw<=current.length);cutoff=Math.min(cutoff,current.length);}
+ else {cutoff=current.length;}
+ observed=current;pending=null;paint();}
+ function before(){if(!ui)return;sync();const prefix=observed.replace(/T/g,'');const a=ThreeRoadHistoricalAudit.assess(refreshModel(),prefix);pending={prefix:observed,hand:prefix.length+1,a};}
+ function after(){if(!ui)return;const current=seq(), p=pending;pending=null;
+ if(p&&current.length===p.prefix.length+1&&current.startsWith(p.prefix)){
+  const actual=current.at(-1);if(actual!=='T'&&p.a){const result=p.a.pick==='WAIT'?'WAIT':p.a.pick===(actual==='B'?'BANKER':'PLAYER')?'WIN':'LOSS';records.push({raw:current.length,hand:p.hand,pick:p.a.pick,actual,result});}
+  observed=current;paint();
+ }else sync();}
+ function paint(){if(!ui)return;const stats=rs=>{const w=rs.filter(r=>r.result==='WIN').length,l=rs.filter(r=>r.result==='LOSS').length,t=rs.filter(r=>r.result==='WAIT').length;return [w,l,t,w+l?(100*w/(w+l)).toFixed(2)+'%':'—'];};
+ const r=records.at(-1),n=observed.replace(/T/g,'').length;ui.pick.textContent=r?`${r.pick} · ${r.result} (hand ${r.hand})`:'No settled test result yet';
+ ui.note.textContent=`Main Road connected · ${n} non-tie hands entered · ${n<10?'Test starts after 10 non-tie hands.':'Scoring after each completed non-tie hand.'}`;
+ const [w,l,t,a]=stats(records);ui.score.textContent=`Wins: ${w} · Losses: ${l} · WAIT: ${t} · Accuracy: ${a}`;
+ const limits=[[11,25],[26,45],[46,60],[61,Infinity]];limits.forEach(([lo,hi],i)=>stats(records.filter(r=>r.hand>=lo&&r.hand<=hi)).forEach((v,j)=>ui.cells[i][j].textContent=v));}
+ function boot(){if(document.getElementById('threeRoadHistoryAuditPanel'))return;
  const panel=document.createElement('section');panel.id='threeRoadHistoryAuditPanel';panel.style.cssText='margin:12px auto;padding:14px;border:1px solid #70869d;border-radius:12px;background:#152332;color:#edf4fa;font:14px/1.5 system-ui,sans-serif;max-width:1050px;box-sizing:border-box';
- const details=document.createElement('details');details.open=true;panel.appendChild(details);
- const summary=document.createElement('summary');summary.style.cssText='font-weight:700;cursor:pointer;font-size:16px';summary.textContent='3-Road Historical Sequence AI · Offline replay';details.appendChild(summary);
- function el(tag,msg){const x=document.createElement(tag);if(msg)x.textContent=msg;details.appendChild(x);return x}
- const note=el('p','Offline saved-shoe replay · 40% three-road history / 60% Main Road · No Bead Plate');note.style.cssText='font-size:12px;margin:6px 0';
- const replayBox=el('div','');replayBox.style.cssText='border:1px solid #70869d;border-radius:10px;padding:12px;margin:12px 0';
- const add=(tag,msg)=>{const e=document.createElement(tag);e.textContent=msg;replayBox.appendChild(e);return e};
- add('strong','REPLAY PREDICTION');
- const pickText=add('div','WAIT — select a saved shoe');pickText.style.cssText='font-size:24px;font-weight:800;margin:8px 0;color:#edf4fa';
- const detail=add('div','Recorded outcomes only. No live predictions.');
- const scoreText=add('div','Wins: 0 · Losses: 0 · Waits: 0 · Accuracy: —');
- const stageLabels=['Early (11–25)','Middle (26–45)','Late (46–60)','End (61+)'];
- const stageIndex=hand=>hand<=25?0:hand<=45?1:hand<=60?2:3;
- const freshStages=()=>stageLabels.map(()=>({wins:0,losses:0,waits:0}));
- let stages=freshStages();
- const stageHeading=add('strong','SHOE STAGE ACCURACY');stageHeading.style.cssText='display:block;margin:12px 0 5px';
- const stageWrap=add('div','');stageWrap.style.overflowX='auto';
- const stageTable=document.createElement('table');stageTable.style.cssText='width:100%;border-collapse:collapse;font-size:13px;color:inherit';stageWrap.appendChild(stageTable);
- function stageRow(values,header=false){const tr=document.createElement('tr');const cells=values.map(value=>{const c=document.createElement(header?'th':'td');c.textContent=value;c.style.cssText='padding:6px 4px;border-bottom:1px solid #536577;text-align:left;white-space:nowrap';tr.appendChild(c);return c});stageTable.appendChild(tr);return cells;}
- stageRow(['Stage','W','L','WAIT','Accuracy'],true);
- const stageCells=stageLabels.map(label=>stageRow([label,'0','0','0','—']));
- function paintStages(){stages.forEach((v,i)=>{const c=stageCells[i];c[1].textContent=String(v.wins);c[2].textContent=String(v.losses);c[3].textContent=String(v.waits);c[4].textContent=v.wins+v.losses?(100*v.wins/(v.wins+v.losses)).toFixed(2)+'%':'—';});}
- function recordStage(hand,outcome){const v=stages[stageIndex(hand)];if(outcome==='WIN')v.wins++;else if(outcome==='LOSS')v.losses++;else v.waits++;paintStages();}
- function resetStages(){stages=freshStages();paintStages();}
-
- const selector=add('select','');selector.setAttribute('aria-label','Saved shoe for replay');selector.style.cssText='max-width:100%;margin:8px 0;display:block';
- const load=add('button','Load saved shoes');load.type='button';
- const play=add('button','Start replay');play.type='button';play.disabled=true;
- const next=add('button','Reveal actual result');next.type='button';next.disabled=true;
- for(const x of [load,play,next])x.style.cssText='margin:5px 5px 5px 0;padding:8px 10px';
- let dataset=[], timeline=[], pos=0, revealed=false, wins=0, losses=0, waits=0;
- function renderPick(){const r=timeline[pos];if(!r){pickText.textContent='Replay complete';detail.textContent='All eligible positions scored.';next.disabled=true;return}pickText.textContent=r.pick;detail.textContent=`Non-tie hand ${r.hand} · ${r.informative} informative derived roads · actual result hidden`;next.textContent='Reveal actual result';next.disabled=false;revealed=false;}
- function loadShoes(){try{let raw=[];if(typeof state!=='undefined')raw=[...(state.redPatternLibrary||[]),...(state.blackPatternLibrary||[])];dataset=globalThis.ThreeRoadHistoricalAudit.normalized(raw);selector.replaceChildren();dataset.forEach((seq,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=`Saved shoe ${i+1} (${seq.length} non-tie hands)`;selector.appendChild(o)});timeline=[];pos=0;revealed=false;wins=losses=waits=0;resetStages();next.disabled=true;play.disabled=!dataset.length;pickText.textContent=dataset.length?'WAIT — choose a saved shoe':'WAIT — no saved shoes available';detail.textContent=`${dataset.length} unique saved shoes loaded. Choose a shoe to replay.`;scoreText.textContent='Wins: 0 · Losses: 0 · Waits: 0 · Accuracy: —';}catch(e){play.disabled=true;detail.textContent='Could not load saved shoes: '+String(e.message||e)}}
- load.addEventListener('click',loadShoes);
- play.addEventListener('click',()=>{const i=Number(selector.value);if(!dataset[i])return;play.disabled=true;next.disabled=true;pickText.textContent='Preparing replay…';setTimeout(()=>{try{timeline=globalThis.ThreeRoadHistoricalAudit.run(dataset,i).replay;pos=0;wins=losses=waits=0;resetStages();scoreText.textContent='Wins: 0 · Losses: 0 · Waits: 0 · Accuracy: —';renderPick()}catch(e){detail.textContent='Replay unavailable: '+String(e.message||e)}finally{play.disabled=false}},0)});
- next.addEventListener('click',()=>{const r=timeline[pos];if(!r)return;if(revealed){pos++;renderPick();return}const actual=r.actual==='B'?'BANKER':'PLAYER';const outcome=r.pick==='WAIT'?'WAIT':r.pick===actual?'WIN':'LOSS';if(outcome==='WIN')wins++;else if(outcome==='LOSS')losses++;else waits++;recordStage(r.hand,outcome);detail.textContent=`Non-tie hand ${r.hand} · actual ${actual} · ${outcome}`;scoreText.textContent=`Wins: ${wins} · Losses: ${losses} · Waits: ${waits} · Accuracy: ${wins+losses?(100*wins/(wins+losses)).toFixed(2)+'%':'—'}`;revealed=true;next.textContent=pos+1<timeline.length?'Next prediction':'Finish replay'});
- loadShoes();
- // Layout-only swap: preserve both live DOM nodes and all existing handlers.
- const derived=document.querySelector('.road-predict-panel');
- if(derived&&derived.parentNode){
-  derived.parentNode.insertBefore(panel,derived);
-  derived.style.maxWidth='1184px';
-  derived.style.margin='12px auto';
-  document.body.appendChild(derived);
- }else document.body.appendChild(panel);
-}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+ const d=document.createElement('details');d.open=true;panel.appendChild(d);function el(tag,t,parent=d){const e=document.createElement(tag);e.textContent=t;parent.appendChild(e);return e;}
+ el('summary','3-Road Historical Sequence AI · Connected accuracy test').style.fontWeight='700';el('div','40% three-road history / 60% Main Road · no Bead Plate');
+ el('div','Paper test only: pre-result calculation is recorded privately; displayed only after the hand settles. No upcoming wager signal.');
+ const pick=el('div','');pick.style.cssText='font-size:22px;font-weight:800;margin:8px 0';const note=el('div',''),score=el('div','');
+ el('strong','SHOE STAGE ACCURACY');const wrap=el('div','');wrap.style.overflowX='auto';const table=el('table','',wrap);table.style.cssText='width:100%;text-align:left;font-size:13px';
+ function row(vals,head=false){const tr=el('tr','',table);return vals.map(v=>{const td=el(head?'th':'td',v,tr);td.style.padding='5px';return td;});}
+ row(['Stage','W','L','WAIT','Accuracy'],true);const cells=['Early (11–25)','Middle (26–45)','Late (46–60)','End (61+)'].map(l=>row([l,'0','0','0','—']).slice(1));
+ const reset=el('button','Reset test accuracy');reset.type='button';reset.addEventListener('click',()=>{records=[];pending=null;observed=seq();cutoff=observed.length;paint();});
+ const derived=document.querySelector('.road-predict-panel');if(derived&&derived.parentNode){derived.parentNode.insertBefore(panel,derived);derived.style.maxWidth='1184px';derived.style.margin='12px auto';document.body.appendChild(derived);}else document.body.appendChild(panel);
+ ui={pick,note,score,cells};observed=seq();cutoff=observed.length;paint();setInterval(()=>{try{sync()}catch(e){}},300);
+ }
+ window.__THREE_ROAD_CONNECTED_AUDIT__={before,after};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
-
 </script>
 </body>
 </html>
