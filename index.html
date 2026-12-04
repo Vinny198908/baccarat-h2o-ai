@@ -1982,6 +1982,7 @@ document.querySelectorAll('[data-result]').forEach(btn=>{
     try{window.__THREE_ROAD_CONNECTED_AUDIT__?.before()}catch(e){}
     state.hands.push({r:actual,pp:state.pp,bp:state.bp,special:state.special,ts:Date.now()});
     try{window.__THREE_ROAD_CONNECTED_AUDIT__?.after()}catch(e){}
+    try{window.__AW_FULL_SHOE_V1__?.refresh()}catch(e){}
     state.scanSnapshot=null;
     state.pp=state.bp=state.special=false;
     document.querySelectorAll('.toggle').forEach(x=>x.classList.remove('active'));
@@ -2018,6 +2019,7 @@ function commitPreviewResult(actual){
   try{window.__THREE_ROAD_CONNECTED_AUDIT__?.before()}catch(e){}
     state.hands.push({r:actual,pp:false,bp:false,special:false,ts:Date.now()});
     try{window.__THREE_ROAD_CONNECTED_AUDIT__?.after()}catch(e){}
+    try{window.__AW_FULL_SHOE_V1__?.refresh()}catch(e){}
   state.scanSnapshot=null;
   armNextPrediction();
   armBotPrediction();
@@ -13719,6 +13721,7 @@ window.__V55_1_CALIBRATION__={version:'55.1',sequenceV2Untouched:true,futureDead
         try{window.__THREE_ROAD_CONNECTED_AUDIT__?.before()}catch(e){}
     state.hands.push({r:actual,pp:isPreview?false:!!state.pp,bp:isPreview?false:!!state.bp,special:isPreview?false:!!state.special,ts:Date.now()});
     try{window.__THREE_ROAD_CONNECTED_AUDIT__?.after()}catch(e){}
+    try{window.__AW_FULL_SHOE_V1__?.refresh()}catch(e){}
         state.scanSnapshot=null;
         // V561: grade exactly once against the pre-result locked picks before
         // the next-hand AI display can overwrite the previous picks.
@@ -25543,7 +25546,7 @@ root.ThreeRoadHistoricalAudit=Object.freeze({build,assess,roads,normalized});
  const d=document.createElement('details');d.open=true;panel.appendChild(d);function el(tag,t,parent=d){const e=document.createElement(tag);e.textContent=t;parent.appendChild(e);return e;}
  el('summary','3-Road Historical Sequence AI').style.fontWeight='700';el('div','100% three-road history · 0% Main Road history · no Bead Plate');
  el('div','Live Main Road is the comparison sequence only. Experimental model; no demonstrated betting edge.');
- const pick=el('div','');pick.style.cssText='font-size:22px;font-weight:800;margin:8px 0';const note=el('div',''),last=el('div',''),score=el('div','');
+ const pick=el('div','');pick.id='awThreeRoadNativePick';pick.style.cssText='font-size:22px;font-weight:800;margin:8px 0';const note=el('div',''),last=el('div',''),score=el('div','');
  el('strong','SHOE STAGE ACCURACY');const wrap=el('div','');wrap.style.overflowX='auto';const table=el('table','',wrap);table.style.cssText='width:100%;text-align:left;font-size:13px';
  function row(vals,head=false){const tr=el('tr','',table);return vals.map(v=>{const td=el(head?'th':'td',v,tr);td.style.padding='5px';return td;});}
  row(['Stage','W','L','WAIT','Accuracy'],true);const cells=['Early (11–25)','Middle (26–45)','Late (46–60)','End (61+)'].map(l=>row([l,'0','0','0','—']).slice(1));
@@ -25554,6 +25557,62 @@ root.ThreeRoadHistoricalAudit=Object.freeze({build,assess,roads,normalized});
  window.__THREE_ROAD_CONNECTED_AUDIT__={before,after};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
+</script>
+<script id="aw-full-shoe-v1">
+(function(root){'use strict';
+ if(root.__AW_FULL_SHOE_V1__)return;
+ const MODELS=[['Sequence AI V2','seqAiSide'],['Best Estimate','bestSide'],['Main Future Road','futureFinal'],['Derived Road AI','v358DerivedResult'],['3-Road Pure Baccarat AI','v579Pick'],['3-Road Translation AI','beadHistSide'],['Main Future Awareness','v277Action'],['ML Trainer','mlv307Pick'],['Player Only AI','v566PlayerPick'],['Banker Only AI','v566BankerPick'],['Automatic Big Eye AI','v606EyePick'],['Automatic Small Road AI','v606SmallPick'],['Automatic Cockroach AI','v606RoachPick'],['Black Big Eye + Bead Signal','v512Pick'],['Big Eye Precision Reversal','v513Pick'],['Pattern Discovery AI','v600Pick'],['3-Road Historical Sequence AI','awThreeRoadNativePick'],['3-Road Translation AI 2','v597Side']];
+ const BOUNDS=[[1,10],[11,20],[21,30],[31,45],[46,60],[61,Infinity]];
+ const stages=['1–10','11–20','21–30','31–45','46–60','61+'];
+ function clean(x){if(Array.isArray(x))x=x.map(h=>typeof h==='string'?h:h?.r??h?.result??'').join('');return typeof x==='string'?x.toUpperCase().replace(/[^PBT]/g,''):'';}
+ function shoe(s){return clean(typeof s==='string'?s:s?.sequence??s?.seq??s?.results??s?.hands??'');}
+ function unique(source,ignore){return [...new Set(source.map(shoe).map(s=>ignore?s.replace(/T/g,''):s).filter(Boolean))].sort();}
+ function band(n){return BOUNDS.findIndex(([lo,hi])=>n>=lo&&n<=hi);}
+ function metrics(s){const pb=s.replace(/T/g,'');let b=0,sw=0,run=0,maxRun=0,prev='';for(const x of pb){b+=x==='B';if(prev&&x!==prev)sw++;run=x===prev?run+1:1;maxRun=Math.max(maxRun,run);prev=x;}return {hands:s.length,resolved:pb.length,b,p:pb.length-b,ties:s.length-pb.length,switches:sw,transitions:Math.max(0,pb.length-1),run,maxRun,last:prev||null};}
+ function profiles(shoes){const bins=BOUNDS.map(()=>({hands:0,b:0,p:0,ties:0,switches:0,transitions:0,shoes:0}));for(const s of shoes){let prev='',seen=new Set();for(let i=0;i<s.length;i++){const k=band(i+1);if(k<0)continue;const a=bins[k],x=s[i];a.hands++;seen.add(k);if(x==='T')a.ties++;else{a[x==='B'?'b':'p']++;if(prev){a.transitions++;if(x!==prev)a.switches++;}prev=x;}}for(const k of seen)bins[k].shoes++;}return bins;}
+ function stamp(s){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return (h>>>0).toString(16).padStart(8,'0');}
+ function source(){const red=Array.isArray(state.redPatternLibrary)?state.redPatternLibrary:[],black=Array.isArray(state.blackPatternLibrary)?state.blackPatternLibrary:[];const scope=typeof v510ScopeColor==='function'?v510ScopeColor()||'combined':state.predictionLibraryMode==='selected'&&['red','black'].includes(state.currentShoeColor)?state.currentShoeColor:'combined';return {red,black,scope,selected:scope==='red'?red:scope==='black'?black:[...red,...black],ignore:typeof v452IgnoreTies==='function'&&v452IgnoreTies()};}
+ let snapshot=null,libraryCache=null,renderKey='',lastError='';
+ function read(){const src=source(),all=unique([...src.red,...src.black],false),scoped=unique(src.selected,false),match=unique(src.selected,src.ignore);const key=JSON.stringify([src.scope,src.ignore,all,scoped,match]);if(!libraryCache||libraryCache.key!==key)libraryCache={key,revision:stamp(key),all:all.length,scoped:scoped.length,match:match.length,duplicates:src.selected.length-scoped.length,profiles:profiles(scoped)};
+ const raw=clean(originalCurrentSequence()),pb=raw.replace(/T/g,'');const live=metrics(raw),recent=metrics(pb.slice(-12)),earlier=metrics(pb.slice(-24,-12));const next=raw.length+1;return Object.freeze({scope:src.scope,ignore:src.ignore,libraryRevision:libraryCache.revision,totalUnique:libraryCache.all,selectedUnique:libraryCache.scoped,searchUnique:libraryCache.match,duplicateOrInvalid:libraryCache.duplicates,stageProfiles:libraryCache.profiles.map(x=>Object.freeze({...x})),live:Object.freeze(live),recent:Object.freeze(recent),earlier:Object.freeze(earlier),nextHand:next,stage:stages[band(next)],liveRevision:stamp(raw),status:'OBSERVATION ONLY',verifiedNativeSynchronization:false});}
+ function visible(el){if(!el||!el.isConnected)return false;for(let n=el;n&&n.nodeType===1;n=n.parentElement){if(n.hidden||n.getAttribute('aria-hidden')==='true')return false;const s=getComputedStyle(n);if(s.display==='none'||s.visibility==='hidden'||s.visibility==='collapse')return false;}return true;}
+ function nativeStatus(el){const x=String(el.textContent||'').trim().toUpperCase();if(/\bOFF\b/.test(x))return 'OFF';if(/\bWAIT\b|\bHOLD\b|\bPASS\b/.test(x))return 'Native WAIT';if(/\bBANKER\b|\bPLAYER\b/.test(x))return 'Unverified research output';return 'No confirmed output';}
+ const $=id=>document.getElementById(id);
+ function active(){return MODELS.filter(([,id])=>visible($(id))).map(([name,id])=>({name,id,native:nativeStatus($(id)),scope:id==='v597Side'?'Independent Road 2':snapshot?.scope||'unknown',status:'WAIT — no independently verified advantage'}));}
+ function mount(){let box=$('awFullShoePanel');if(box)return box;const anchor=$('sequenceAiPanel');if(!anchor?.parentNode)return null;box=document.createElement('section');box.id='awFullShoePanel';box.style.cssText='margin:12px 0;padding:14px;border:1px solid #70869d;border-radius:10px;background:#152332;color:#edf4fa;font:14px/1.5 system-ui,sans-serif';anchor.parentNode.insertBefore(box,anchor);return box;}
+ function pct(n,d){return d?(100*n/d).toFixed(1)+'%':'—';}
+ function render(){const box=mount();if(!box)return;const a=snapshot;const rows=active();const k=JSON.stringify([a,lastError,rows]);if(k===renderKey)return;renderKey=k;box.replaceChildren();const add=(tag,t,parent=box)=>{const e=document.createElement(tag);e.textContent=t;parent.appendChild(e);return e;};add('strong','FULL-SHOE AWARENESS & WAIT AUDIT');add('div','Shared observation from hand zero to the final result. Native AI estimates remain experimental; this panel does not modify or grade them.');if(!a){add('div','WAIT — context unavailable. '+lastError);return;}add('div',`Library revision ${a.libraryRevision} • ${a.scope.toUpperCase()} • ${a.totalUnique} unique saved shoes overall • ${a.selectedUnique} in scope • ${a.searchUnique} unique in tie-setting view`);add('div',`Ignore ties: ${a.ignore?'ON':'OFF'} • original records preserved • duplicate/invalid entries excluded from this audit: ${a.duplicateOrInvalid}`);add('div',`Next dealt hand ${a.nextHand} • stage ${a.stage} • Banker ${a.live.b} / Player ${a.live.p} / Ties ${a.live.ties} • ${a.live.resolved} resolved`);add('div',`Full-shoe switches ${pct(a.live.switches,a.live.transitions)} • last 12 ${pct(a.recent.switches,a.recent.transitions)} • prior 12 ${pct(a.earlier.switches,a.earlier.transitions)} • current run ${a.live.run} • longest run ${a.live.maxRun}`);add('div','WAIT — historical awareness alone does not validate a next-hand advantage.');const d=add('details','');add('summary','Library behavior by dealt-hand stage (descriptive)',d);const t=add('table','',d);t.style.cssText='width:100%;font-size:12px;text-align:left';function row(vals,head=false,parent=t){const tr=add('tr','',parent);vals.forEach(v=>{const td=add(head?'th':'td',v,tr);td.style.padding='3px'});}row(['Stage','Shoes','Hands','Switches','Ties'],true);a.stageProfiles.forEach((x,i)=>row([stages[i],x.shoes,x.hands,pct(x.switches,x.transitions),pct(x.ties,x.hands)]));const r=add('details','');r.open=true;add('summary',`${rows.length} visible AI panels — independent WAIT status`,r);for(const x of rows)add('div',`${x.name}: ${x.native} • audit WAIT${x.id==='v597Side'?' • separate Road 2; not verified by Main Road 1 context':''}`,r);add('div','Per-engine library consumption and pre-result grading are not yet certified. No A+ grade is assigned without testing.');}
+ function refresh(){try{snapshot=read();lastError='';}catch(e){snapshot=null;lastError='Source not ready';}try{render();}catch(e){console.warn('Full-shoe audit render',e);}return snapshot;}
+ root.__AW_FULL_SHOE_V1__=Object.freeze({refresh,get:()=>snapshot,forAI:id=>({context:id==='v597Side'?null:snapshot,status:'WAIT',reason:'No independently verified betting advantage'}),metrics,profiles,unique,band});
+ function boot(){refresh();setInterval(refresh,1200);}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})(window);
+</script>
+<script id="aw-adaptive-v2">
+(function(root){'use strict';
+ if(root.__AW_ADAPTIVE_V2__)return;
+ function rate(m){return m&&m.transitions>0?m.switches/m.transitions:null;}
+ function compare(a,prev){
+  if(!a)return {state:'WAIT',reasons:['Library or live context unavailable.'],reset:true};
+  const reasons=[];let reset=!prev||a.libraryRevision!==prev.libraryRevision||a.nextHand<prev.nextHand;
+  if(!prev)reasons.push('Building fresh context.');
+  if(prev&&a.libraryRevision!==prev.libraryRevision)reasons.push('Library, scope or tie setting changed; previous context invalidated.');
+  if(prev&&a.nextHand<prev.nextHand)reasons.push('Undo or new shoe; previous context invalidated.');
+  if(prev&&a.nextHand===prev.nextHand&&a.liveRevision!==prev.liveRevision){reset=true;reasons.push('Edited hand history; previous context invalidated.');}
+  if(!a.searchUnique)reasons.push('No unique saved shoes in scope.');
+  if(a.live.resolved<10)reasons.push('Early observation; insufficient live history.');
+  const recent=rate(a.recent),earlier=rate(a.earlier);
+  if(a.recent.transitions>=8&&a.earlier.transitions>=8&&Math.abs(recent-earlier)>=.35)reasons.push('Large observed change in recent switching rate; descriptive only, not a predictive regime.');
+  if(prev&&a.nextHand>prev.nextHand&&a.live.ties>prev.live.ties)reasons.push(a.ignore?'Tie recorded; ignored in matching view.':'Tie recorded; context refreshed without assuming a causal change.');
+  if(prev&&a.stage!==prev.stage)reasons.push('Shoe stage changed; stage diagnostics refreshed.');
+  if(!reasons.length)reasons.push('Current context refreshed; no independent betting advantage established.');
+  return {state:'WAIT',reset,reasons};
+ }
+ let last=null,status=null,history=[],key='';
+ function refresh(){const a=root.__AW_FULL_SHOE_V1__?.get()||null;const k=a?JSON.stringify([a.libraryRevision,a.liveRevision,a.nextHand]):'unavailable';if(k===key&&status)return status;const d=compare(a,last);key=k;if(d.reset)history=[];status=Object.freeze({...d,nextHand:a?.nextHand??null,revision:a?.libraryRevision??null});history.push(status);if(history.length>100)history.shift();last=a;paint();return status;}
+ function paint(){const host=document.getElementById('awFullShoePanel');if(!host||!status)return;let panel=document.getElementById('awAdaptivePanel');if(!panel){panel=document.createElement('section');panel.id='awAdaptivePanel';panel.style.cssText='margin:10px 0;padding:12px;border:1px solid #70869d;border-radius:10px;background:#152332;color:#edf4fa';host.insertAdjacentElement('afterend',panel);}panel.replaceChildren();const add=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;panel.appendChild(e);};add('strong','ADAPTIVE CONTEXT & UNCERTAINTY AUDIT');add('div',`Research status: WAIT • next hand ${status.nextHand??'—'} • library ${status.revision??'—'}`);status.reasons.forEach(r=>add('div',r));add('div','Context is automatically invalidated after library changes or history rewinds. Native AI picks and accuracy counters are unchanged. No claim of predictive advantage.');}
+ root.__AW_ADAPTIVE_V2__=Object.freeze({compare,refresh,get:()=>status,history:()=>history.slice()});
+ if(typeof document!=='undefined'){const boot=()=>{refresh();setInterval(refresh,1300);};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();}
+})(typeof window!=='undefined'?window:globalThis);
 </script>
 </body>
 </html>
