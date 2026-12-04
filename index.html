@@ -1020,7 +1020,7 @@ body { padding-bottom: calc(240px + env(safe-area-inset-bottom)) !important; }
  </details>
 
 
- <details id="autoRoadDiagnostics" style="margin:12px 0;padding:12px;border:1px solid #567493;border-radius:12px;background:#17212e;color:#f0f4f9"><summary style="font-weight:900;cursor:pointer">AUTOMATIC AIs • Historical recognition & unseen accuracy audit</summary><p style="font-size:12px">Read-only research: checks full Main Road and derived histories, shoe-phase performance, rhythm, match turnover, duplicate sequences and vote calibration. Both leave-in and leave-out tests use fixed Original / More Calls settings, combined library, ties excluded, balance weighting off. Does not modify live estimates or accuracy counts.</p><button type="button" class="v606-reset" id="autoDiagnosticRun">Run offline library audit</button><pre id="autoDiagnosticResult" role="status" style="font:12px/1.6 system-ui;white-space:pre-wrap;overflow-wrap:anywhere">Run audit to measure the library currently on this device.</pre></details>
+ <details id="autoRoadDiagnostics" style="margin:12px 0;padding:12px;border:1px solid #567493;border-radius:12px;background:#17212e;color:#f0f4f9"><summary style="font-weight:900;cursor:pointer">AUTOMATIC AIs • Historical recognition & unseen accuracy audit</summary><p style="font-size:12px">Read-only research: checks full Main Road and derived histories, shoe-phase performance, rhythm, match turnover, duplicate sequences and vote calibration. Both leave-in and leave-out tests use fixed Original / More Calls settings, combined library, ties excluded, balance weighting off. Does not modify live estimates or accuracy counts.</p><button type="button" class="v606-reset" id="autoDiagnosticRun">Run library &amp; pattern failure audit</button><pre id="autoDiagnosticResult" role="status" style="font:12px/1.6 system-ui;white-space:pre-wrap;overflow-wrap:anywhere">Run audit to measure the library currently on this device. Includes dragon, chop, partial-repeat and transition failure counts; leave-in and leave-out, WAIT, consecutive errors and high-vote errors. Descriptive only.</pre></details><details id="dcPanel" style="margin:10px 0;padding:10px;border:1px solid #8397ab;border-radius:9px"><summary><strong>DRAGON &amp; CHOP AWARENESS</strong></summary><p style="font-size:12px">Observed patterns only: developing 3, partial 4–6, full 7+ consecutive wins; single chop 4 alternating results, double/triple chop 3 complete groups. Ties ignored for pattern counting. Derived colors are not Banker/Player. No changes to live predictions, votes or accuracy.</p><button type="button" id="dcScan" class="v606-reset">Scan saved pattern history</button><pre id="dcResults" style="white-space:pre-wrap;font:12px system-ui">Optional descriptive library scan.</pre></details>
 <p class="v606-disclaimer">Each auto AI, including Cockroach, is separately graded and uses only its named derived road plus comparable historical P/B outcomes. Derived RED/BLUE does not directly mean Banker/Player. Historical vote share is not a win probability. Ties push and do not count as wins or losses; WAIT is not graded. Other AI engines and saved shoes are unchanged.</p>
 </section>
 
@@ -25694,9 +25694,27 @@ function switching(s){let c=0;for(let i=1;i<s.length;i++)if(s[i]!==s[i-1])c++;re
 function stage(j){return j<10?'1–10':j<20?'11–20':j<30?'21–30':j<45?'31–45':'46+';}
 function bin(c){return c<.6?'50–59%':c<.7?'60–69%':c<.8?'70–79%':c<.9?'80–89%':'90–100%';}
 function bump(x,v,actual){x.n++;if(v.side){x.calls++;x.wins+=+(v.side===actual);x.bankerWins+=+(actual==='B');x.voteSum+=v.conf;}}
-function mode(){return {overall:stats(),stages:{},bins:{},rhythm:{},context:{},divergence:{}};}
+function mode(){return {overall:stats(),stages:{},bins:{},rhythm:{},context:{},divergence:{},patterns:{}};}
 function bucket(map,key){return map[key]||(map[key]=stats());}
 function record(m,v,actual,j,rhythm,context,divergence){bump(m.overall,v,actual);bump(bucket(m.stages,stage(j)),v,actual);bump(bucket(m.rhythm,rhythm),v,actual);bump(bucket(m.context,context),v,actual);bump(bucket(m.divergence,divergence),v,actual);if(v.side)bump(bucket(m.bins,bin(v.conf)),v,actual);}
+// Offline pattern failure measurements; labels are computed from the prefix only.
+function patternLabels(a,others,min){
+ const dc=root.__DRAGON_CHOP_AWARENESS__, m=dc.observe(a.pbPrefix),d=dc.observe(a.road,true), labels=[];
+ for(const [name,x] of [['Main',m],['Derived',d]]){
+  labels.push(name+': '+(x.derived?x.kind.replace('dragon','color run'):x.kind));
+  if(/interrupted|ended/.test(x.transition))labels.push(name+': pattern ended/interrupted');
+  if(x.partial)labels.push(name+': incomplete chop group');
+ }
+ const comparable=others.filter(r=>Math.abs(r.hand-a.hand)<=2&&Math.abs(r.roadCount-a.roadCount)<=2);
+ const full=comparable.some(r=>r.road===a.road&&r.hand===a.hand);
+ labels.push(a.road.length<min?'Repeat: insufficient marks':full?'Repeat: other full derived match':comparable.length?'Repeat: partial derived suffix only':'Repeat: no comparable match');
+ return labels;
+}
+function patternRecord(m,labels,v,a){for(const label of labels){const x=m.patterns[label]||(m.patterns[label]={...stats(),lossRun:0,maxLossRun:0,lastShoe:-1,lastHand:-1,highCalls:0,highLosses:0});
+ if(x.lastShoe!==a.shoe||x.lastHand!==a.hand-1)x.lossRun=0;
+ bump(x,v,a.next);const loss=!!v.side&&v.side!==a.next;x.lossRun=loss?x.lossRun+1:0;x.maxLossRun=Math.max(x.maxLossRun,x.lossRun);
+ if(v.side&&v.conf>=.8){x.highCalls++;x.highLosses+=+loss;}x.lastShoe=a.shoe;x.lastHand=a.hand;
+}}
 function prepare(input){const all=input.map(seqOf).filter(s=>s.length>=8),shoes=[...new Set(all)];return {shoes,duplicates:all.length-shoes.length};}
 function build(shoes,k,derive){const rows=[],byTail=new Map(),offset=keys.indexOf(k)+1,min=k==='roach'?4:5;
 for(let shoe=0;shoe<shoes.length;shoe++){const seq=shoes[shoe],hands=[];for(let j=1;j<seq.length;j++){hands.push({r:seq[j-1]});const road=derive(hands,offset).join('');const row={shoe,hand:j,road,roadCount:road.length,next:seq[j],pbPrefix:seq.slice(0,j)};rows.push(row);if(road.length<min)continue;const key=road.slice(-min);if(!byTail.has(key))byTail.set(key,[]);byTail.get(key).push(row);}}
@@ -25713,14 +25731,49 @@ function step(work,count=250){const {k,rows,byTail,min,report,previous}=work;con
  const prev=previous.get(a.shoe),divergence=!prev||!prev.size?'No prior matches':[...prev].some(id=>current.has(id))?'Some matches retained':'All prior matches lost';previous.set(a.shoe,current);
  const rhythm=a.hand<20?'Insufficient 20-hand context':Math.abs(switching(a.pbPrefix.slice(-10))-switching(a.pbPrefix.slice(-20,-10)))>=.35?'Large rhythm change':'No large rhythm change';
  record(report.included,included,a.next,a.hand,rhythm,context,divergence);record(report.excluded,excluded,a.next,a.hand,rhythm,context,divergence);
+ const labels=patternLabels(a,others,min);patternRecord(report.included,labels,included,a);patternRecord(report.excluded,labels,excluded,a);
  }return work.cursor>=rows.length;}
 function run(input,derive){const p=prepare(input),reports={};for(const k of keys){const w=init(k,p.shoes,derive);while(!step(w,1000)){}reports[k]=w.report;}return {shoes:p.shoes.length,duplicates:p.duplicates,reports};}
 const pct=(a,b)=>b?(100*a/b).toFixed(1)+'%':'—';
 function line(x){return `${x.wins}W / ${x.calls-x.wins}L • ${pct(x.wins,x.calls)} accuracy • ${x.n-x.calls} WAIT • ${pct(x.calls,x.n)} coverage • Banker baseline on same calls ${pct(x.bankerWins,x.calls)}`;}
-function render(r){const lines=[`${r.shoes} unique saved P/B sequences • ${r.duplicates} duplicate sequences excluded.`,`Combined library; ties excluded; Original / More Calls; balance research OFF. Fixed settings, not optimized.`, `Leave-in includes known answers. Leave-out excludes the entire target shoe. Neither measures live profits.`, ''];for(const k of keys){const {included:i,excluded:e}=r.reports[k];lines.push(names[k].toUpperCase(), 'Leave-in: '+line(i.overall),'Leave-out: '+line(e.overall),'Unseen by shoe phase:');for(const [label,x] of Object.entries(e.stages))lines.push('  '+label+': '+line(x));lines.push('Unseen vote calibration (vote band → observed accuracy):');for(const [label,x] of Object.entries(e.bins).sort())lines.push(`  ${label}: ${pct(x.wins,x.calls)} observed (${x.calls} calls; average vote ${pct(x.voteSum,x.calls)})`);for(const [title,group] of [['Full-shoe context',e.context],['Rhythm',e.rhythm],['Match turnover',e.divergence]]){lines.push(title+' (descriptive):');for(const [label,x] of Object.entries(group))lines.push('  '+label+': '+line(x));}lines.push('');}return lines.join('\n');}
+function render(r){const lines=[`${r.shoes} unique saved P/B sequences • ${r.duplicates} duplicate sequences excluded.`,`Combined library; ties excluded; Original / More Calls; balance research OFF. Fixed settings, not optimized.`, `Leave-in includes known answers. Leave-out excludes the entire target shoe. Neither measures live profits.`, ''];for(const k of keys){const {included:i,excluded:e}=r.reports[k];lines.push(names[k].toUpperCase(), 'Leave-in: '+line(i.overall),'Leave-out: '+line(e.overall),'Unseen by shoe phase:');for(const [label,x] of Object.entries(e.stages))lines.push('  '+label+': '+line(x));lines.push('Unseen vote calibration (vote band → observed accuracy):');for(const [label,x] of Object.entries(e.bins).sort())lines.push(`  ${label}: ${pct(x.wins,x.calls)} observed (${x.calls} calls; average vote ${pct(x.voteSum,x.calls)})`);for(const [title,group] of [['Full-shoe context',e.context],['Rhythm',e.rhythm],['Match turnover',e.divergence]]){lines.push(title+' (descriptive):');for(const [label,x] of Object.entries(group))lines.push('  '+label+': '+line(x));}lines.push('Pattern failure audit (categories overlap; no future data in labels):');for(const label of Object.keys(e.patterns).sort()){const a=i.patterns[label],b=e.patterns[label];const fmt=x=>`${x.wins}W / ${x.calls-x.wins}L / ${x.n-x.calls} WAIT • error ${pct(x.calls-x.wins,x.calls)} • longest adjacent error run ${x.maxLossRun} • ≥80% historical vote errors ${x.highLosses}/${x.highCalls}`;lines.push('  '+label, '    Leave-in: '+fmt(a),'    Leave-out: '+fmt(b));}lines.push('');}return lines.join('\n');}
 root.__AUTO_ROAD_DIAGNOSTIC_V1__=Object.freeze({run,prepare,init,step,render});
 if(typeof document==='undefined')return;
 const boot=()=>{const btn=document.getElementById('autoDiagnosticRun'),out=document.getElementById('autoDiagnosticResult');if(!btn||!out)return;btn.addEventListener('click',()=>{if(btn.disabled)return;let p;try{p=prepare([...(state.redPatternLibrary||[]),...(state.blackPatternLibrary||[])]);}catch(e){out.textContent='Saved library unavailable.';return;}if(p.shoes.length<2){out.textContent='Need at least two distinct shoes.';return;}btn.disabled=true;const reports={};let i=0,w=null;const next=()=>{try{if(i>=keys.length){out.textContent=render({shoes:p.shoes.length,duplicates:p.duplicates,reports});btn.disabled=false;return;}if(!w)w=init(keys[i],p.shoes,deriveRoad);if(step(w,200)){reports[keys[i]]=w.report;i++;w=null;}out.textContent=`Offline audit: ${i}/3 roads complete${w?' • '+w.cursor+'/'+w.rows.length+' positions':''}.`;setTimeout(next,0);}catch(e){out.textContent='Audit failed; live predictions and saved data are unchanged.';btn.disabled=false;}};setTimeout(next,0);});};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})(typeof window==='undefined'?globalThis:window);
+</script>
+<script id="dragon-chop-awareness">
+(function(root){'use strict';
+if(root.__DRAGON_CHOP_AWARENESS__)return;
+const names=['Main Road','Big Eye','Small Road','Cockroach'];
+function classify(input,derived=false){
+ const seq=Array.from(input||[]).filter(x=>derived?(x==='R'||x==='B'):(x==='P'||x==='B'));
+ const runs=[];for(const x of seq){const last=runs[runs.length-1];if(last&&last.side===x)last.length++;else runs.push({side:x,length:1});}
+ const last=runs[runs.length-1]||{side:null,length:0};let kind='No established pattern',group=0,groups=0,partial=false;
+ if(last.length>=7)kind='Full dragon';else if(last.length>=4)kind='Partial dragon';else if(last.length===3)kind='Developing dragon';
+ // Grouped chop: at least three completed equal-sized runs, or two plus a complete third.
+ // A new incomplete group is explicitly described as forming, not confirmed.
+ for(const size of [1,2,3]){if(last.length>size)continue;let count=0;for(let i=runs.length-2;i>=0&&runs[i].length===size;i--)count++;
+ const complete=count+(last.length===size?1:0),needed=size===1?4:3;
+ if(complete>=needed){kind=['','Single chop','Double chop','Triple chop'][size];group=size;groups=complete;partial=last.length<size;break;}}
+ return {kind,side:last.side,run:last.length,group,groups,partial,length:seq.length,derived};
+}
+function observe(input,derived=false){const seq=Array.from(input||[]).filter(x=>derived?(x==='R'||x==='B'):(x==='P'||x==='B'));const now=classify(seq,derived),prev=classify(seq.slice(0,-1),derived);let transition='';
+ if(prev.group&&prev.group!==now.group)transition=prev.kind+' interrupted';
+ else if(prev.run>=4&&now.run===1)transition=prev.kind+' ended';
+ else if(now.kind!==prev.kind&&now.kind!=='No established pattern')transition=now.kind+' observed';
+ return {...now,transition};}
+function analyze(input,derive){const seq=Array.from(input||[],x=>typeof x==='string'?x:x?.r).filter(x=>x==='B'||x==='P'||x==='T');const hands=seq.map(r=>({r}));return [observe(seq),...([1,2,3].map(k=>observe(derive(hands,k),true)))];}
+function label(x){const side=x.side?(x.derived?(x.side==='R'?'red':'blue'):(x.side==='B'?'Banker':'Player')):'—';let kind=x.kind;if(x.derived)kind=kind.replace('dragon','color run');return `${kind} · ${side} · run ${x.run}${x.group?' · '+x.groups+' completed groups'+(x.partial?' + forming group':''):''}${x.transition?' · '+(x.derived?x.transition.replace('dragon','color run'):x.transition):''}`;}
+function libraryScan(input,derive){const unique=new Set(input.map(x=>String(typeof x==='string'?x:x?.sequence||'').replace(/[^BP]/g,'')).filter(Boolean));const counts=names.map(name=>({name,shoes:0,patterns:{}}));for(const seq of unique){const seen=names.map(()=>new Set());for(let n=1;n<=seq.length;n++){analyze(seq.slice(0,n),derive).forEach((x,k)=>{if(x.kind!=='No established pattern')seen[k].add(x.kind);});}seen.forEach((set,k)=>{counts[k].shoes++;for(const key of set)counts[k].patterns[key]=(counts[k].patterns[key]||0)+1;});}return {unique:unique.size,counts};}
+let cacheKey=null,snapshot=null;
+function paint(id,txt){const e=document.getElementById(id);if(e&&e.textContent!==txt)e.textContent=txt;}
+function mount(parent,id){if(!parent)return;let e=document.getElementById(id);if(!e){e=document.createElement('div');e.id=id;e.style.cssText='font-size:12px;line-height:1.5;padding:6px 8px;margin:5px 0;border-left:2px solid #8397ab;overflow-wrap:anywhere';parent.appendChild(e);}return e;}
+function refresh(){try{const seq=originalCurrentSequence(),key=seq.join('');if(key!==cacheKey){snapshot=analyze(seq,deriveRoad);cacheKey=key;}if(!snapshot)return;const ids=['v606EyePanel','v606SmallPanel','v614RoachPanel'];ids.forEach((id,i)=>{const el=mount(document.getElementById(id),'dcRoad'+i);if(el)paint(el.id,'Pattern awareness (observed only) • Main: '+label(snapshot[0])+' | '+names[i+1]+': '+label(snapshot[i+1]));});const hist=document.getElementById('awThreeRoadNativePick');const h=mount(hist?.parentElement,'dcHistory');if(h)paint(h.id,'Pattern awareness (observed only) • '+snapshot.map((x,i)=>names[i]+': '+label(x)).join(' | '));const e=mount(document.getElementById('dcPanel'),'dcLive');if(e)paint(e.id,snapshot.map((x,i)=>names[i]+': '+label(x)).join('\n'));}catch(e){cacheKey=null; snapshot=null;}}
+root.__DRAGON_CHOP_AWARENESS__=Object.freeze({classify,observe,analyze,label,libraryScan,get:()=>snapshot});
+if(typeof document==='undefined')return;
+function boot(){const btn=document.getElementById('dcScan');if(btn)btn.addEventListener('click',()=>{const out=document.getElementById('dcResults');try{const result=libraryScan([...(state.redPatternLibrary||[]),...(state.blackPatternLibrary||[])],deriveRoad);out.textContent=result.unique+' unique P/B shoe histories (ties ignored). Shoes containing each pattern at least once:\n'+result.counts.map((x,i)=>x.name+': '+Object.entries(x.patterns).map(([k,v])=>(i?k.replace('dragon','color run'):k)+' '+v).join(' · ')).join('\n');}catch(e){out.textContent='Library scan unavailable.';}});refresh();setInterval(refresh,800);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })(typeof window==='undefined'?globalThis:window);
 </script>
