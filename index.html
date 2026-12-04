@@ -1020,7 +1020,8 @@ body { padding-bottom: calc(240px + env(safe-area-inset-bottom)) !important; }
  </details>
 
 
- <p class="v606-disclaimer">Each auto AI, including Cockroach, is separately graded and uses only its named derived road plus comparable historical P/B outcomes. Derived RED/BLUE does not directly mean Banker/Player. Historical vote share is not a win probability. Ties push and do not count as wins or losses; WAIT is not graded. Other AI engines and saved shoes are unchanged.</p>
+ <details id="autoRoadDiagnostics" style="margin:12px 0;padding:12px;border:1px solid #567493;border-radius:12px;background:#17212e;color:#f0f4f9"><summary style="font-weight:900;cursor:pointer">AUTOMATIC AIs • Historical recognition & unseen accuracy audit</summary><p style="font-size:12px">Read-only research: checks full Main Road and derived histories, shoe-phase performance, rhythm, match turnover, duplicate sequences and vote calibration. Both leave-in and leave-out tests use fixed Original / More Calls settings, combined library, ties excluded, balance weighting off. Does not modify live estimates or accuracy counts.</p><button type="button" class="v606-reset" id="autoDiagnosticRun">Run offline library audit</button><pre id="autoDiagnosticResult" role="status" style="font:12px/1.6 system-ui;white-space:pre-wrap;overflow-wrap:anywhere">Run audit to measure the library currently on this device.</pre></details>
+<p class="v606-disclaimer">Each auto AI, including Cockroach, is separately graded and uses only its named derived road plus comparable historical P/B outcomes. Derived RED/BLUE does not directly mean Banker/Player. Historical vote share is not a win probability. Ties push and do not count as wins or losses; WAIT is not graded. Other AI engines and saved shoes are unchanged.</p>
 </section>
 
 <div class="layout">
@@ -25491,68 +25492,86 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script>
 (function(root){
 'use strict';
-const K=6, MIN=5;
+const K=6, MIN=5, DERIVED_WEIGHT=.60, MAIN_WEIGHT=.40;
 function roads(seq){
  const cols=[];for(const x of seq){if(!cols.length||cols.at(-1)[0]!==x)cols.push([x]);else cols.at(-1).push(x)}
  return [1,2,3].map(o=>{let out='';for(let c=o;c<cols.length;c++)for(let r=c===o?1:0;r<cols[c].length;r++){let red=r===0?cols[c-1].length===cols[c-1-o].length:(cols[c-o].length>=r+1)===(cols[c-o].length>=r);out+=red?'R':'B'}return out});
 }
 function normalized(raw){const uniq=new Map();for(const x of raw){const seq=String(typeof x==='string'?x:x?.sequence||'').toUpperCase().replace(/[^BP]/g,'');if(seq.length>=11&&!uniq.has(seq))uniq.set(seq,seq)}return [...uniq.values()]}
 function build(raw){
- const shoes=normalized(raw), tables=Array.from({length:3},()=>new Map());
+ const shoes=normalized(raw), tables=Array.from({length:3},()=>new Map()), mainTable=new Map();
+ function add(t,history,id){for(let j=K;j<history.length;j++){
+  const key=history.slice(j-K,j);let bucket=t.get(key);if(!bucket)t.set(key,bucket=new Map());let a=bucket.get(id);if(!a)bucket.set(id,a=[0,0]);a[history[j]==='B'?0:1]++;
+ }}
  for(const [id,seq] of shoes.entries()){
   const histories=roads(seq).map(x=>x.replace(/R/g,'X').replace(/B/g,'P').replace(/X/g,'B'));
-  histories.forEach((history,r)=>{for(let j=K;j<history.length;j++){
-   const t=tables[r],key=history.slice(j-K,j);let bucket=t.get(key);if(!bucket)t.set(key,bucket=new Map());let a=bucket.get(id);if(!a)bucket.set(id,a=[0,0]);a[history[j]==='B'?0:1]++;
-  }});
+  histories.forEach((history,r)=>add(tables[r],history,id));
+  add(mainTable,seq,id);
  }
- return {shoes:shoes.length,tables};
+ return {shoes:shoes.length,tables,mainTable};
 }
 function assess(model,prefix){
  if(prefix.length<10)return null;
- const key=prefix.slice(-K);const votes=model.tables.map(t=>{const b=t.get(key);if(!b||b.size<MIN)return null;let sum=0;for(const a of b.values())sum+=a[0]/(a[0]+a[1])-.5;return sum/b.size});
- const derived=votes.filter(v=>v!==null);
- const score=derived.length?derived.reduce((a,b)=>a+b,0)/derived.length:null;
- return {pick:score===null||Math.abs(score)<1e-12?'WAIT':score>0?'BANKER':'PLAYER',informative:derived.length};
+ const key=prefix.slice(-K);
+ const vote=t=>{const b=t?.get(key);if(!b||b.size<MIN)return null;let sum=0;for(const a of b.values())sum+=a[0]/(a[0]+a[1])-.5;return sum/b.size};
+ const derived=model.tables.map(vote).filter(v=>v!==null);
+ const derivedScore=derived.length?derived.reduce((a,b)=>a+b,0)/derived.length:null;
+ const mainScore=vote(model.mainTable),mainMatches=model.mainTable?.get(key)?.size||0;
+ // Derived history remains required. Main Road contributes only with enough unique saved shoes.
+ const score=derivedScore===null?null:mainScore===null?derivedScore:DERIVED_WEIGHT*derivedScore+MAIN_WEIGHT*mainScore;
+ return {pick:score===null||Math.abs(score)<1e-12?'WAIT':score>0?'BANKER':'PLAYER',informative:derived.length,derivedScore,mainScore,mainMatches,score};
 }
-root.ThreeRoadHistoricalAudit=Object.freeze({build,assess,roads,normalized});
+// Secondary automatic-road qualification: may withhold an estimate, never create or reverse one.
+function qualify(base,signals,prefix){
+ const list=['eye','small','roach'].map(k=>{const x=signals?.[k];return x&&x.seq===prefix&&['P','B'].includes(x.side)&&Number(x.evidence)>0?x.side:null;});
+ const original=base?.pick||'WAIT',side=original==='BANKER'?'B':original==='PLAYER'?'P':null;
+ const agrees=side?list.filter(x=>x===side).length:0, conflicts=side?list.filter(x=>x&&x!==side).length:0;
+ const pick=side&&agrees>=2&&conflicts===0?original:'WAIT';
+ const reason=!side?'Historical sequence has no qualified estimate':conflicts?'Automatic-road conflict':agrees<2?'Waiting for two current automatic-road confirmations':'Two or more automatic roads agree; no conflict';
+ return {...base,pick,original,list,agrees,conflicts,reason};
+}
+root.ThreeRoadHistoricalAudit=Object.freeze({build,assess,roads,normalized,qualify});
 })(typeof globalThis==='object'?globalThis:this);
 
 (function(){'use strict';
- let model=null, libraryKey='', pending=null, records=[], observed='', cutoff=0, ui=null;
+ let model=null, libraryKey='', pending=null, records=[], observed='', cutoff=0, ui=null, paintKey='';
  const seq=()=>originalCurrentSequence().join('');
- function refreshModel(){const raw=[...(state.redPatternLibrary||[]),...(state.blackPatternLibrary||[])];const normalized=ThreeRoadHistoricalAudit.normalized(raw);const key=normalized.join('|');if(key!==libraryKey||!model){model=ThreeRoadHistoricalAudit.build(normalized);libraryKey=key;}return model;}
+ function refreshModel(){const raw=typeof v510SearchShoes==='function'?v510SearchShoes():[];const normalized=ThreeRoadHistoricalAudit.normalized(raw);const key=(typeof v510ScopeKey==='function'?v510ScopeKey():'combined')+'|'+(typeof v452IgnoreTies==='function'&&v452IgnoreTies())+'|'+normalized.join('|');if(key!==libraryKey||!model){model=ThreeRoadHistoricalAudit.build(normalized);libraryKey=key;}return model;}
+ function inputs(){const prefix=observed.replace(/T/g,'');const base=ThreeRoadHistoricalAudit.assess(refreshModel(),prefix);const signals={};const api=window.__V606_AUTO_ROAD_TRANSLATORS__;for(const k of ['eye','small','roach']){try{signals[k]=api?.signal?.(k)||null}catch(e){signals[k]=null}}
+ const a=ThreeRoadHistoricalAudit.qualify(base,signals,observed);return {prefix:observed,hand:prefix.length+1,a:prefix.length>=10?a:null,signature:JSON.stringify([libraryKey,a.pick,a.original,a.list,a.reason,a.derivedScore,a.mainScore,a.mainMatches,a.score])};}
  function sync(){const current=seq();if(current===observed)return;
  if(!observed.startsWith(current)&&!current.startsWith(observed)){records=[];cutoff=current.length;}
  else if(!current.length){records=[];cutoff=0;}
  else if(current.length<observed.length){records=records.filter(r=>r.raw<=current.length);cutoff=Math.min(cutoff,current.length);}
  else {cutoff=current.length;}
  observed=current;pending=null;paint();}
- function arm(){const prefix=observed.replace(/T/g,'');const a=ThreeRoadHistoricalAudit.assess(refreshModel(),prefix);pending={prefix:observed,hand:prefix.length+1,a};return pending;}
- function before(){if(!ui)return;sync();if(!pending||pending.prefix!==observed)arm();}
+ function arm(next=inputs()){pending=next;return pending;}
+ function before(){if(!ui)return;sync();const now=inputs();if(!pending||pending.prefix!==observed||pending.signature!==now.signature){pending={...now,a:null};} /* Never arm an unseen changed estimate at commit. */}
  function after(){if(!ui)return;const current=seq(), p=pending;pending=null;
  if(p&&current.length===p.prefix.length+1&&current.startsWith(p.prefix)){
   const actual=current.at(-1);if(actual!=='T'&&p.a){const result=p.a.pick==='WAIT'?'WAIT':p.a.pick===(actual==='B'?'BANKER':'PLAYER')?'WIN':'LOSS';records.push({raw:current.length,hand:p.hand,pick:p.a.pick,actual,result});}
   observed=current;paint();
  }else sync();}
- function paint(){if(!ui)return;const stats=rs=>{const w=rs.filter(r=>r.result==='WIN').length,l=rs.filter(r=>r.result==='LOSS').length,t=rs.filter(r=>r.result==='WAIT').length;return [w,l,t,w+l?(100*w/(w+l)).toFixed(2)+'%':'—'];};
- const r=records.at(-1),n=observed.replace(/T/g,'').length;const next=arm();const side=next.a?.pick||'WAIT';
+ function paint(nextInput){if(!ui)return;const stats=rs=>{const w=rs.filter(r=>r.result==='WIN').length,l=rs.filter(r=>r.result==='LOSS').length,t=rs.filter(r=>r.result==='WAIT').length;return [w,l,t,w+l?(100*w/(w+l)).toFixed(2)+'%':'—'];};
+ const r=records.at(-1),n=observed.replace(/T/g,'').length;const next=arm(nextInput);paintKey=next.signature;const side=next.a?.pick||'WAIT';
  ui.pick.textContent=`NEXT: ${side} · non-tie hand ${next.hand}`;ui.pick.style.color=side==='BANKER'?'#ff7777':side==='PLAYER'?'#80adff':'#c5cbd3';
- ui.note.textContent=`Main Road connected · ${n} non-tie hands entered · ${n<10?'Starts after 10 non-tie hands.':'Experimental estimate; not a validated advantage.'}`;
+ ui.note.textContent=`Main Road connected · ${n} non-tie hands entered · ${n<10?'Starts after 10 non-tie hands.':next.a.reason+' · experimental only'}`;
+ ui.assist.textContent=next.a?`Automatic-road check: Big Eye ${next.a.list[0]||'WAIT'} · Small ${next.a.list[1]||'WAIT'} · Cockroach ${next.a.list[2]||'WAIT'} | Historical estimate: ${next.a.original} | Main Road matches: ${next.a.mainMatches||0} (${next.a.mainScore==null?'not qualified':'40% historical weight'})`:'Automatic-road check: observing';
  ui.last.textContent=r?`Last settled: ${r.pick} · ${r.result} (hand ${r.hand})`:'Last settled: —';
  const [w,l,t,a]=stats(records);ui.score.textContent=`Wins: ${w} · Losses: ${l} · WAIT: ${t} · Accuracy: ${a}`;
  const limits=[[11,25],[26,45],[46,60],[61,Infinity]];limits.forEach(([lo,hi],i)=>stats(records.filter(r=>r.hand>=lo&&r.hand<=hi)).forEach((v,j)=>ui.cells[i][j].textContent=v));}
  function boot(){if(document.getElementById('threeRoadHistoryAuditPanel'))return;
  const panel=document.createElement('section');panel.id='threeRoadHistoryAuditPanel';panel.style.cssText='margin:12px auto;padding:14px;border:1px solid #70869d;border-radius:12px;background:#152332;color:#edf4fa;font:14px/1.5 system-ui,sans-serif;max-width:1050px;box-sizing:border-box';
  const d=document.createElement('details');d.open=true;panel.appendChild(d);function el(tag,t,parent=d){const e=document.createElement(tag);e.textContent=t;parent.appendChild(e);return e;}
- el('summary','3-Road Historical Sequence AI').style.fontWeight='700';el('div','100% three-road history · 0% Main Road history · no Bead Plate');
- el('div','Live Main Road is the comparison sequence only. Experimental model; no demonstrated betting edge.');
- const pick=el('div','');pick.id='awThreeRoadNativePick';pick.style.cssText='font-size:22px;font-weight:800;margin:8px 0';const note=el('div',''),last=el('div',''),score=el('div','');
+ el('summary','3-Road Historical Sequence AI').style.fontWeight='700';el('div','60% three-road history · 40% Main Road history when qualified · no Bead Plate');
+ el('div','Live Main Road is compared with saved derived and Main Road histories. Each source needs at least five distinct matching shoes; if Main Road is unqualified, use derived history alone. No estimate without derived evidence. Automatic-road signals may veto the combined estimate to WAIT. Experimental; no demonstrated betting edge.');
+ const pick=el('div','');pick.id='awThreeRoadNativePick';pick.style.cssText='font-size:22px;font-weight:800;margin:8px 0';const note=el('div',''),assist=el('div',''),last=el('div',''),score=el('div','');
  el('strong','SHOE STAGE ACCURACY');const wrap=el('div','');wrap.style.overflowX='auto';const table=el('table','',wrap);table.style.cssText='width:100%;text-align:left;font-size:13px';
  function row(vals,head=false){const tr=el('tr','',table);return vals.map(v=>{const td=el(head?'th':'td',v,tr);td.style.padding='5px';return td;});}
  row(['Stage','W','L','WAIT','Accuracy'],true);const cells=['Early (11–25)','Middle (26–45)','Late (46–60)','End (61+)'].map(l=>row([l,'0','0','0','—']).slice(1));
  const reset=el('button','Reset test accuracy');reset.type='button';reset.addEventListener('click',()=>{records=[];pending=null;observed=seq();cutoff=observed.length;paint();});
  const derived=document.querySelector('.road-predict-panel');if(derived&&derived.parentNode){derived.parentNode.insertBefore(panel,derived);derived.style.maxWidth='1184px';derived.style.margin='12px auto';document.body.appendChild(derived);}else document.body.appendChild(panel);
- ui={pick,note,last,score,cells};observed=seq();cutoff=observed.length;paint();setInterval(()=>{try{sync()}catch(e){}},300);
+ ui={pick,note,assist,last,score,cells};observed=seq();cutoff=observed.length;paint();setInterval(()=>{try{sync();const now=inputs();if(now.signature!==paintKey||!pending||pending.prefix!==observed)paint(now)}catch(e){pending=null;ui.pick.textContent='NEXT: WAIT';ui.assist.textContent='Automatic-road check unavailable';}},500);
  }
  window.__THREE_ROAD_CONNECTED_AUDIT__={before,after};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
@@ -25613,6 +25632,97 @@ root.ThreeRoadHistoricalAudit=Object.freeze({build,assess,roads,normalized});
  root.__AW_ADAPTIVE_V2__=Object.freeze({compare,refresh,get:()=>status,history:()=>history.slice()});
  if(typeof document!=='undefined'){const boot=()=>{refresh();setInterval(refresh,1300);};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();}
 })(typeof window!=='undefined'?window:globalThis);
+</script>
+<script id="auto-road-offline-diagnostic">
+(function(root){
+'use strict';
+const keys=['eye','small','roach'], names={eye:'Big Eye',small:'Small Road',roach:'Cockroach'};
+const db={options:Object.fromEntries(keys.map(k=>[k,{matcher:'original',frequency:'more'}]))};
+const V596TranslationCore={positionOK(r,n,h){return !!r&&Number.isInteger(n)&&Number.isFinite(r.roadCount)&&Math.abs(r.roadCount-n)<=2&&(!Number.isInteger(h)||h<=0||Math.abs(r.hand-h)<=2);}};
+ function originalVote(idx,observed,k,liveHand,livePrefix){
+  const n=observed.length;if(n<6)return {side:null,conf:0,evidence:0,reason:`Only ${n} derived road marks; need at least 6.`};
+  const best=new Map();
+  for(const r of idx.data){
+   if(!V596TranslationCore.positionOK(r,n,liveHand))continue;
+   const lim=Math.min(16,n,r.roadCount);let length=0;
+   for(let i=lim;i>=5;i--)if(r.road.endsWith(observed.slice(-i))){length=i;break}
+   if(length<5)continue;
+   const distance=Math.abs(r.roadCount-n),weight=length*length*(0.68+0.32/(1+distance/10))*1;
+   const p=best.get(r.shoe);if(!p||weight>p.weight)best.set(r.shoe,{side:r.next,weight});
+  }
+  let p=0,b=0,pn=0,bn=0;for(const z of best.values()){if(z.side==='P'){p+=z.weight;pn++}else if(z.side==='B'){b+=z.weight;bn++}}
+  const total=p+b,side=p>b?'P':b>p?'B':null,conf=total?Math.max(p,b)/total:0,supporters=side==='P'?pn:bn;
+  const qualified=best.size>=6&&supporters>=4&&!!side&&(db.options[k].frequency==='strict'?conf>=.6:conf>.5);
+  return {side:qualified?side:null,conf,evidence:best.size,pn,bn,qualified,reason:qualified?`${best.size} independent saved shoes matched. ${pn} favor Player; ${bn} favor Banker. Historical vote share, not real-world odds.`:`WAIT: ${best.size} matched shoes (need 6), ${supporters} supporting the leader (need 4); ${Math.round(conf*100)}% historical vote.`};
+ }
+ // V618 Cockroach-only candidate matcher. More calls never means a forced
+ // guess: require at least TWO unique saved shoes and a non-tied majority.
+ // Compares comparable positions and independent shoes, not derived colors as P/B.
+ function roachVote(idx,observed,liveHand,livePrefix){
+  const n=observed.length,strict=db.options.roach.frequency==='strict';
+  if(n<4)return {side:null,conf:0,evidence:0,qualified:false,reason:`Cockroach road has ${n} marks; need 4 for first historical search.`};
+  function collect(tol,positionWindow){
+   const best=new Map();
+   for(const r of idx.data){
+    if(Math.abs(r.roadCount-n)>tol || Math.abs(r.hand-liveHand)>positionWindow)continue;
+    let length=0,limit=Math.min(16,n,r.roadCount);
+    for(let i=limit;i>=4;i--)if(r.road.endsWith(observed.slice(-i))){length=i;break}
+    if(length<4)continue;
+    const d=Math.abs(r.roadCount-n),positionDist=Math.abs(r.hand-liveHand);
+    const weight=length*length*(.68+.32/(1+d/10))/(1+positionDist*.06)*1;
+    const old=best.get(r.shoe);
+    if(!old||weight>old.weight)best.set(r.shoe,{side:r.next,weight,length});
+   }
+   return best;
+  }
+  // Hand ±2 is primary. Widen to ±4 only if too little comparable evidence.
+  let best=collect(2,2),widened=false;
+  if(!strict && best.size<2){best=collect(4,4);widened=true}
+  let p=0,b=0,pn=0,bn=0;
+  for(const v of best.values()){if(v.side==='P'){p+=v.weight;pn++}else if(v.side==='B'){b+=v.weight;bn++}}
+  const total=p+b,side=p>b?'P':b>p?'B':null,conf=total?Math.max(p,b)/total:0;
+  const supporters=side==='P'?pn:bn;
+  const qualified=!!side&&(strict?(best.size>=6&&supporters>=4&&conf>=.60):(best.size>=2&&supporters>=2&&conf>.50));
+  return {side:qualified?side:null,conf,evidence:best.size,pn,bn,qualified,
+   reason:qualified?`${best.size} distinct historical shoes at comparable hand positions (${pn} Player / ${bn} Banker). ${widened?'Fallback position ±4 used.':'Hand position ±2.'} Vote share is NOT a win probability.`:
+   `WAIT: ${best.size} matching shoes (${pn} P / ${bn} B); need ${strict?'6 matches, 4 supporters and 60%':'2 agreeing independent shoes'} for a live call. ${widened?'Widened position to ±4.':''}`};
+ }
+
+const seqOf=x=>String(typeof x==='string'?x:(x?.sequence||x?.seq||x?.results||'')).toUpperCase().replace(/[^PB]/g,'');
+function stats(){return {n:0,calls:0,wins:0,bankerWins:0,voteSum:0,fullRoad:0,fullMain:0,otherFullRoad:0,otherFullMain:0};}
+function switching(s){let c=0;for(let i=1;i<s.length;i++)if(s[i]!==s[i-1])c++;return s.length>1?c/(s.length-1):0;}
+function stage(j){return j<10?'1–10':j<20?'11–20':j<30?'21–30':j<45?'31–45':'46+';}
+function bin(c){return c<.6?'50–59%':c<.7?'60–69%':c<.8?'70–79%':c<.9?'80–89%':'90–100%';}
+function bump(x,v,actual){x.n++;if(v.side){x.calls++;x.wins+=+(v.side===actual);x.bankerWins+=+(actual==='B');x.voteSum+=v.conf;}}
+function mode(){return {overall:stats(),stages:{},bins:{},rhythm:{},context:{},divergence:{}};}
+function bucket(map,key){return map[key]||(map[key]=stats());}
+function record(m,v,actual,j,rhythm,context,divergence){bump(m.overall,v,actual);bump(bucket(m.stages,stage(j)),v,actual);bump(bucket(m.rhythm,rhythm),v,actual);bump(bucket(m.context,context),v,actual);bump(bucket(m.divergence,divergence),v,actual);if(v.side)bump(bucket(m.bins,bin(v.conf)),v,actual);}
+function prepare(input){const all=input.map(seqOf).filter(s=>s.length>=8),shoes=[...new Set(all)];return {shoes,duplicates:all.length-shoes.length};}
+function build(shoes,k,derive){const rows=[],byTail=new Map(),offset=keys.indexOf(k)+1,min=k==='roach'?4:5;
+for(let shoe=0;shoe<shoes.length;shoe++){const seq=shoes[shoe],hands=[];for(let j=1;j<seq.length;j++){hands.push({r:seq[j-1]});const road=derive(hands,offset).join('');const row={shoe,hand:j,road,roadCount:road.length,next:seq[j],pbPrefix:seq.slice(0,j)};rows.push(row);if(road.length<min)continue;const key=road.slice(-min);if(!byTail.has(key))byTail.set(key,[]);byTail.get(key).push(row);}}
+return {rows,byTail,min};}
+function init(k,shoes,derive){return {k, ...build(shoes,k,derive), cursor:0, report:{included:mode(),excluded:mode()}, previous:new Map()};}
+function step(work,count=250){const {k,rows,byTail,min,report,previous}=work;const end=Math.min(rows.length,work.cursor+count);for(;work.cursor<end;work.cursor++){
+ const a=rows[work.cursor],candidates=(byTail.get(a.road.slice(-min))||[]).filter(r=>Math.abs(r.hand-a.hand)<=(k==='roach'?4:2)&&Math.abs(r.roadCount-a.roadCount)<=(k==='roach'?4:2));
+ const others=candidates.filter(r=>r.shoe!==a.shoe),original=(data)=>k==='roach'?roachVote({data},a.road,a.hand,a.pbPrefix):originalVote({data},a.road,k,a.hand,a.pbPrefix);
+ const included=original(candidates),excluded=original(others);
+ // Full road and Main Road histories are compared as descriptive context only.
+ const exactRoad=others.filter(r=>r.hand===a.hand&&r.road===a.road&&a.road.length>=min);
+ const exactMain=exactRoad.some(r=>r.pbPrefix===a.pbPrefix),context=exactMain?'Full Main + derived match':exactRoad.length?'Full derived only':'No other full derived match';
+ const current=new Set(others.filter(r=>Math.abs(r.hand-a.hand)<=2&&Math.abs(r.roadCount-a.roadCount)<=2).map(r=>r.shoe));
+ const prev=previous.get(a.shoe),divergence=!prev||!prev.size?'No prior matches':[...prev].some(id=>current.has(id))?'Some matches retained':'All prior matches lost';previous.set(a.shoe,current);
+ const rhythm=a.hand<20?'Insufficient 20-hand context':Math.abs(switching(a.pbPrefix.slice(-10))-switching(a.pbPrefix.slice(-20,-10)))>=.35?'Large rhythm change':'No large rhythm change';
+ record(report.included,included,a.next,a.hand,rhythm,context,divergence);record(report.excluded,excluded,a.next,a.hand,rhythm,context,divergence);
+ }return work.cursor>=rows.length;}
+function run(input,derive){const p=prepare(input),reports={};for(const k of keys){const w=init(k,p.shoes,derive);while(!step(w,1000)){}reports[k]=w.report;}return {shoes:p.shoes.length,duplicates:p.duplicates,reports};}
+const pct=(a,b)=>b?(100*a/b).toFixed(1)+'%':'—';
+function line(x){return `${x.wins}W / ${x.calls-x.wins}L • ${pct(x.wins,x.calls)} accuracy • ${x.n-x.calls} WAIT • ${pct(x.calls,x.n)} coverage • Banker baseline on same calls ${pct(x.bankerWins,x.calls)}`;}
+function render(r){const lines=[`${r.shoes} unique saved P/B sequences • ${r.duplicates} duplicate sequences excluded.`,`Combined library; ties excluded; Original / More Calls; balance research OFF. Fixed settings, not optimized.`, `Leave-in includes known answers. Leave-out excludes the entire target shoe. Neither measures live profits.`, ''];for(const k of keys){const {included:i,excluded:e}=r.reports[k];lines.push(names[k].toUpperCase(), 'Leave-in: '+line(i.overall),'Leave-out: '+line(e.overall),'Unseen by shoe phase:');for(const [label,x] of Object.entries(e.stages))lines.push('  '+label+': '+line(x));lines.push('Unseen vote calibration (vote band → observed accuracy):');for(const [label,x] of Object.entries(e.bins).sort())lines.push(`  ${label}: ${pct(x.wins,x.calls)} observed (${x.calls} calls; average vote ${pct(x.voteSum,x.calls)})`);for(const [title,group] of [['Full-shoe context',e.context],['Rhythm',e.rhythm],['Match turnover',e.divergence]]){lines.push(title+' (descriptive):');for(const [label,x] of Object.entries(group))lines.push('  '+label+': '+line(x));}lines.push('');}return lines.join('\n');}
+root.__AUTO_ROAD_DIAGNOSTIC_V1__=Object.freeze({run,prepare,init,step,render});
+if(typeof document==='undefined')return;
+const boot=()=>{const btn=document.getElementById('autoDiagnosticRun'),out=document.getElementById('autoDiagnosticResult');if(!btn||!out)return;btn.addEventListener('click',()=>{if(btn.disabled)return;let p;try{p=prepare([...(state.redPatternLibrary||[]),...(state.blackPatternLibrary||[])]);}catch(e){out.textContent='Saved library unavailable.';return;}if(p.shoes.length<2){out.textContent='Need at least two distinct shoes.';return;}btn.disabled=true;const reports={};let i=0,w=null;const next=()=>{try{if(i>=keys.length){out.textContent=render({shoes:p.shoes.length,duplicates:p.duplicates,reports});btn.disabled=false;return;}if(!w)w=init(keys[i],p.shoes,deriveRoad);if(step(w,200)){reports[keys[i]]=w.report;i++;w=null;}out.textContent=`Offline audit: ${i}/3 roads complete${w?' • '+w.cursor+'/'+w.rows.length+' positions':''}.`;setTimeout(next,0);}catch(e){out.textContent='Audit failed; live predictions and saved data are unchanged.';btn.disabled=false;}};setTimeout(next,0);});};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})(typeof window==='undefined'?globalThis:window);
 </script>
 </body>
 </html>
