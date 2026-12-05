@@ -34,7 +34,7 @@
 <!-- V559: BEA2 evaluates continuation, reversal, and WAIT throughout the shoe, no 3-run automatic lock; separate accuracy tracking unchanged. -->
 <!-- V554: Bead History active-library-only plus qualified margin+independent support; BEA2 three-hand streak decision repair; Main Future Road Test 2 selected library, better candidates, reliable pre-commit grading. Other original AIs and saved shoes untouched. Historical signal percentages are NOT verified odds. -->
 <!-- V550: Derived Road official call-frequency gate loosened: V517 match filter 0.60/0.52/0.68 -> 0.55/0.47/0.62, 6/4/60 -> 3/2/51.5. No new AI panel or separate experimental bets. Main, Sequence V2, ML, saved shoes unchanged. Backtesting is research only and not a predictive edge. -->
-<!-- V547: Main Road DISPLAY only: when a same-side streak descends into a blocked square, place its next result diagonally down-right beside the blocking Player/Banker, then continue horizontal from that new row. Preserve existing occupied positions, ties, analytics and Gemini V545. -->
+<!-- Main Road display: standard horizontal dragon tails on collision; no change to AI logic or stored results. -->
 <!-- V545: Gemini reads all distinct red+black saved shoes, tie-free requests and matching when ignore-ties ON; robust next-P/B grading after ties; local fallback and separate remote inference. -->
 <!-- V536: protect official ML grid against legacy renderReport innerHTML replacement, repair missing pick children. -->
 <!-- V535: retired V224-V226 conflicting ML UI mutation, restored canonical WAIT/pick immediately, preserved V519 accuracy. -->
@@ -927,14 +927,14 @@ E(&#x27;play&#x27;).onclick=()=&gt;{if(timer!==null){stop();return}E(&#x27;play&
 </div>
 
 <div class="road-mode-bar">
-  <span class="road-mode-title" id="mainRoadDisplayTitle">Main Road • collision-aware downward streaks</span>
+  <span class="road-mode-title" id="mainRoadDisplayTitle">Main Road • standard dragon tails</span>
   <div class="road-mode-switches" role="group" aria-label="Choose Main Road or Bead Plate display">
     <button class="road-mode-btn active" type="button" id="roadViewMain" aria-pressed="true">Main Road</button>
     <button class="road-mode-btn" type="button" id="roadViewBead" aria-pressed="false">Bead Plate</button>
   </div>
 </div>
 <div class="road-wrap"><div class="road road--exact" id="bigRoad"></div><div id="v591DerivedRoadDisplay" class="v591-derived-display" hidden></div></div>
-<div class="road-mode-hint" id="roadModeHint">When downward space is occupied, the next same-side result goes down-right beside the blocker. Existing circles stay put. Prediction engines are unchanged.</div>
+<div class="road-mode-hint" id="roadModeHint">When downward space is occupied, the streak continues right on its current row. Existing circles stay put. Prediction engines are unchanged.</div>
 </div>
 <!-- V610: Main Road 2 moved to the final dashboard section. Original ID, buttons, and AI runtime retained. -->
 
@@ -1203,9 +1203,11 @@ E(&#x27;play&#x27;).onclick=()=&gt;{if(timer!==null){stop();return}E(&#x27;play&
 <div class="current-shoe-color-status" id="currentShoeColorStatus">No color selected — color library analysis is paused.</div>
 </div>
 <div class="analyzer-title">Best-Estimate Analyzer</div>
-<div class="analyzer-sub">Evidence audit: distinct historical shoes, comparable positions, reserved-shoe replay. Research results are not live predictions. WAIT until genuinely fresh evidence validates a model.</div>
+<div class="analyzer-sub">Evidence audit: distinct historical shoes, comparable positions, reserved-shoe replay. Automatic experimental next-hand estimates from the existing historical matching rule. No validated advantage; the verified signal remains locked.</div>
 <div class="analyzer-grid">
-<div class="analyzer-card"><span>Top side</span><strong id="bestSide">—</strong></div>
+<div class="analyzer-card"><span>Experimental next hand</span><strong id="bestExperimentalSide">—</strong><small id="bestExperimentalReason" style="display:block;color:var(--muted)"></small></div>
+<div class="analyzer-card"><span>Validated side</span><strong id="bestSide">—</strong></div>
+<div class="analyzer-card"><span>Experimental accuracy</span><strong id="bestExperimentalAccuracy">—</strong><small id="bestExperimentalDetail" style="display:block;color:var(--muted)">0W-0L • N=0</small><button type="button" class="tiny-btn" id="bestExperimentalReset">Reset experimental accuracy</button></div>
 <div class="analyzer-card"><span>Validation status</span><strong id="bestScore">0%</strong></div>
 <div class="analyzer-card"><span>Live library matches (research)</span><strong id="libraryInfluence">0%</strong></div>
 <div class="analyzer-card"><span>Verified accuracy (prior live calls)</span><strong id="bestEstimateAccuracy">—</strong><small id="bestEstimateAccuracyDetail" style="display:block;color:var(--muted);margin-top:3px">0 graded predictions</small></div>
@@ -1539,7 +1541,7 @@ E(&#x27;play&#x27;).onclick=()=&gt;{if(timer!==null){stop();return}E(&#x27;play&
    <span id="v597Help" class="v591-mode-help">OFF = independent normal Player / Banker / Tie entries on Main Road 2. ON = RED / BLUE derived marks for Translation AI 2 only.</span>
   </div>
   <div class="road-mode-bar">
-   <span class="road-mode-title" id="v597DisplayTitle">Main Road 2 • collision-aware downward streaks</span>
+   <span class="road-mode-title" id="v597DisplayTitle">Main Road 2 • standard dragon tails</span>
    <div class="road-mode-switches" id="v597ViewSwitches" role="group" aria-label="Second panel Main Road or Bead Plate display">
     <button type="button" id="v597ViewMain" class="road-mode-btn active" aria-pressed="true">Main Road</button>
     <button type="button" id="v597ViewBead" class="road-mode-btn" aria-pressed="false">Bead Plate</button>
@@ -2183,51 +2185,11 @@ function bigRoadPositions(hands){
   return placeRoadSequence(base,h=>h.r).map((x,i)=>({...x,ties:tiesByIndex[i]||0}));
 }
 
-// V547 DISPLAY-ONLY All-In collision rule. For screenshot sequence
-// PP BB PPPPPPP BBBBBBB: Player's 7th ball is (column 4, row 6).
-// Banker goes down (column 4, rows 1-5); its next ball must go to
-// (column 5, row 6), RIGHT NEXT TO that Player, not across row 5.
-// Never move the existing Player or reinterpret the stored game history.
-// DO NOT use these display coordinates for AI / derived road calculations:
-// bigRoadPositions and placeRoadSequence retain their original logic.
+// Main Road display uses the standard six-row dragon-tail rule, matching
+// the casino layout: if the next square below is occupied, turn right on
+// the CURRENT row, never diagonally down. Keep the AI geometry unchanged.
 function allInCollisionRoadPositions(hands){
-  const base=hands.filter(h=>h && (h.r==='P'||h.r==='B'));
-  const tiesByIndex=[];
-  let nonTieIndex=-1;
-  hands.forEach(h=>{
-    if(h.r==='T'){
-      if(nonTieIndex>=0)tiesByIndex[nonTieIndex]=(tiesByIndex[nonTieIndex]||0)+1;
-    }else if(h.r==='P'||h.r==='B') nonTieIndex++;
-  });
-  const occupied=new Set(),result=[];
-  let col=-1,row=0,last=null,streakStartCol=-1,turnedRight=false;
-  base.forEach((h,i)=>{
-    if(h.r!==last){
-      let candidate=streakStartCol+1;
-      while(occupied.has(`${candidate},0`))candidate++;
-      streakStartCol=candidate;
-      col=candidate;row=0;turnedRight=false;
-    }else if(!turnedRight && row<5 && !occupied.has(`${col},${row+1}`)){
-      // Straight down whenever the next row in this column is free.
-      row++;
-    }else if(!turnedRight && row<5){
-      // The next row is blocked. Step DOWN AND RIGHT to the first empty
-      // square on that lower row, directly next to the blocking circle.
-      const nextRow=row+1;
-      let candidate=col+1;
-      while(occupied.has(`${candidate},${nextRow}`))candidate++;
-      col=candidate;row=nextRow;turnedRight=true;
-    }else{
-      // At the sixth row, or after a collision, extend horizontally there.
-      col++;
-      while(occupied.has(`${col},${row}`))col++;
-      turnedRight=true;
-    }
-    occupied.add(`${col},${row}`);
-    result.push({...h,col,row,ties:tiesByIndex[i]||0});
-    last=h.r;
-  });
-  return result;
+  return bigRoadPositions(hands.filter(h=>h && ['P','B','T'].includes(h.r)));
 }
 
 // V580 view preference is deliberately separate from the shoe state and
@@ -2246,10 +2208,10 @@ function v580UpdateRoadDisplayControls(){
   const isBead=v580RoadDisplayMode==='bead';
   const title=document.getElementById('mainRoadDisplayTitle');
   const hint=document.getElementById('roadModeHint');
-  if(title)title.textContent=isBead?'Bead Plate • six rows, newest results down then right':'Main Road • collision-aware downward streaks';
+  if(title)title.textContent=isBead?'Bead Plate • six rows, newest results down then right':'Main Road • standard dragon tails';
   if(hint)hint.textContent=isBead
     ?'Bead Plate: every P, B, and T is a separate result. Fill 6 squares downward, then move one column right. Display only — all AIs continue using the original shoe history.'
-    :'When downward space is occupied, the next same-side result goes down-right beside the blocker. Existing circles stay put. Prediction engines are unchanged.';
+    :'When downward space is occupied, the streak continues right on its current row. Existing circles stay put. Prediction engines are unchanged.';
   for(const [id,active] of [['roadViewMain',!isBead],['roadViewBead',isBead]]){
     const button=document.getElementById(id);
     if(!button)continue;
@@ -5064,7 +5026,7 @@ const bestEvidenceV2=(()=>{
   // Historical replays have been repeatedly inspected in earlier builds. Keep this new model research-only pending genuinely fresh prospective evidence.
   const reason=a.reason||(!a.pass?'Reserved-shoe audit did not establish positive return and improvement over Banker.':!st?.pass?'Current shoe stage did not qualify in reserved-shoe replay.':'Historical replay alone is not fresh prospective evidence.');
   const report=`Reserved replay: ${z.w}W–${z.n-z.w}L / ${z.n} research calls; ${a.ref} reference / ${a.test} reserved shoes; Banker ${z.bank}/${z.n} on same calls.`;
-  return {qualified:false,side:null,top:0,pPct:50,bPct:50,hist:{strength:0},road:{strength:0},roadAI:{strength:0},lib:{strength:0},h2o:{strength:0},deepseek:{strength:0},seqAI:{strength:0},comp:0,quality:'UNVALIDATED',gateReason:reason+' '+report,coverage:0,independentAgreement:0,familyAgree:0,familyTotal:0,contradiction:false,families:[],libraryWeight:0,h2oWeight:0,deepseekWeight:0,seqWeight:0,matches:c.count,matchLength:5,librarySource:'reserved-replay',savedShoes:a.ref+a.test,research:{count:c.count,share:c.share,report,stage:phase(p.length)}};
+  return {qualified:false,side:null,top:0,pPct:50,bPct:50,hist:{strength:0},road:{strength:0},roadAI:{strength:0},lib:{strength:0},h2o:{strength:0},deepseek:{strength:0},seqAI:{strength:0},comp:0,quality:'UNVALIDATED',gateReason:reason+' '+report,coverage:0,independentAgreement:0,familyAgree:0,familyTotal:0,contradiction:false,families:[],libraryWeight:0,h2oWeight:0,deepseekWeight:0,seqWeight:0,matches:c.count,matchLength:5,librarySource:'reserved-replay',savedShoes:a.ref+a.test,research:{count:c.count,share:c.share,candidateSide:c.side,report,stage:phase(p.length),decisions:p.length}};
  }
  return {audit,candidate,build,prepare,signal};
 })();
@@ -6856,7 +6818,17 @@ function renderCompositionEngine(){
   set('compRankSummary',tracked?`${tracked} exposed cards saved in the current ${(state.activeCardShoe||'red').toUpperCase()} shoe.`:'Enter Player and Banker cards, then tap Save Hand.');
 }
 
+function refreshBestExperimental(a){
+  const el=document.getElementById('bestExperimentalSide');if(!el)return;
+  a=a||computeCombinedAnalyzer();const r=a.research||{};
+  const side=r.candidateSide==='B'||r.candidateSide==='P'?r.candidateSide:null;
+  el.textContent=side?(side==='B'?'Banker':'Player'):'WAIT';
+  document.getElementById('bestExperimentalReason').textContent=side?`${r.count} matching shoes • ${Math.round(r.share*100)}% historical agreement • unvalidated`:(r.decisions<10?'Waiting for 10 decided hands.':`${r.count||0} matching shoes • ${Math.round((r.share||0)*100)}% agreement; requires 20 matches and 60%.`);
+  window.__V323_BEST_PATTERN_ACCURACY__?.armExperimental?.(side);
+  window.__V323_BEST_PATTERN_ACCURACY__?.paintExperimental?.();
+}
 function renderAnalyzer(){
+  try{refreshBestExperimental()}catch(e){console.warn('Best Estimate experimental refresh',e)}
   renderRoadPreviewAI();
   renderSequenceAI();
   renderSequenceH2O();
@@ -13591,6 +13563,7 @@ window.__V55_1_CALIBRATION__={version:'55.1',sequenceV2Untouched:true,futureDead
     // V136: when live inputs are queued, do not repaint/save the whole app between them.
     // Arm the next-hand ledgers, then immediately drain the FIFO. Final paint/save happens once idle.
     if(pendingResults.length){
+      try{refreshBestExperimental()}catch(e){}
       try{armNextPrediction()}catch(e){}
       try{armGPTMirrorPrediction()}catch(e){}
       try{window.__armVerifiedPredictions?.()}catch(e){}
@@ -13655,6 +13628,7 @@ window.__V55_1_CALIBRATION__={version:'55.1',sequenceV2Untouched:true,futureDead
         ()=>{try{renderAdaptiveDerivedMain()}catch(e){}},
         ()=>{try{renderColorPatternAI()}catch(e){}},
         ()=>{try{renderGPTMirrorAI()}catch(e){}},
+        ()=>{try{refreshBestExperimental()}catch(e){}},
         ()=>{try{renderAnalyzer()}catch(e){}},
         ()=>{try{window.renderVerifiedAccuracy?.()}catch(e){}},
         ()=>{try{window.__V86_MATCHER_ACCURACY__?.render?.()}catch(e){}},
@@ -20207,13 +20181,21 @@ function paint(){
   if(pd)pd.textContent=`${s.pattern.w}W-${s.pattern.l}L • N=${s.pattern.n}`;
 }
 let lastCommitAt=0,lastCommitActual='';
-let bestPending=null;
+let bestPending=null, experimentalPending=null;
+function experimentalStats(){return state.vBestExperimentalAccuracy ||= {w:0,l:0,n:0};}
+function paintExperimental(){
+ const z=experimentalStats(),a=document.getElementById('bestExperimentalAccuracy'),d=document.getElementById('bestExperimentalDetail'),b=document.getElementById('bestExperimentalReset');
+ if(a)a.textContent=z.n?(100*z.w/z.n).toFixed(1)+'%':'—';if(d)d.textContent=`${z.w}W-${z.l}L • N=${z.n}`;
+ if(b&&!b.__bound){b.__bound=true;b.onclick=()=>{state.vBestExperimentalAccuracy={w:0,l:0,n:0};experimentalPending=null;save();refreshBestExperimental();};}
+}
+function armExperimental(side){experimentalPending=side?{side,key:bestKey()}:null;}
+function gradeExperimental(actual){const p=experimentalPending;experimentalPending=null;if(!p||p.key!==bestKey()||!['P','B'].includes(actual))return;const z=experimentalStats();z.n++;if(p.side===actual)z.w++;else z.l++;save();paintExperimental();}
 function bestKey(){return JSON.stringify([state.currentShoeColor||null,state.predictionLibraryMode||null,(state.hands||[]).map(h=>[h.r,h.ts])]);}
 function armBest(a){
   const side=a?.qualified===true && (a.side==='P'||a.side==='B')?a.side:null;
   bestPending=side?{side,key:bestKey()}:null;
 }
-function invalidateBest(){bestPending=null;}
+function invalidateBest(){bestPending=null;experimentalPending=null;}
 function gradeBest(actual){
   const p=bestPending;bestPending=null;
   if(!p||p.key!==bestKey()||!['P','B'].includes(actual))return false;
@@ -20225,6 +20207,7 @@ function gradeBest(actual){
 function grade(actual){
   actual=String(actual||'').toUpperCase();
   gradeBest(actual);
+  gradeExperimental(actual);
   if(actual!=='P'&&actual!=='B')return;
   const now=Date.now();if(actual===lastCommitActual&&now-lastCommitAt<60)return;lastCommitActual=actual;lastCommitAt=now;
   const pattern=norm(document.getElementById('roadAiSide')?.textContent);
@@ -20233,11 +20216,11 @@ function grade(actual){
   save();paint();setTimeout(paint,0);setTimeout(paint,200);setTimeout(paint,700);
 }
 window.__V321_BEST_PATTERN_CORE_ACC__={version:VERSION,grade,paint,snapshot,load:snapshot};
-window.__V323_BEST_PATTERN_ACCURACY__={version:VERSION,grade,paint,snapshot,armBest,invalidateBest,
+window.__V323_BEST_PATTERN_ACCURACY__={version:VERSION,grade,paint,snapshot,armBest,invalidateBest,armExperimental,paintExperimental,
   resetBest(){invalidateBest();const s=ensure();s.best=blankSide();save();paint()},
   resetPattern(){const s=ensure();s.pattern=blankSide();save();paint()},
   waitsCounted:false,tiesCounted:false,singleSource:true,storage:'state.v323BestPatternAccuracy'};
-function install(){ensure();paint()}
+function install(){ensure();paint();paintExperimental();try{refreshBestExperimental()}catch(e){}}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
 setTimeout(install,500);setTimeout(paint,1500);
 })();
@@ -21390,7 +21373,7 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
  const bucket=h=>!Number.isInteger(h)||h<1?null:h<=20?0:h<=45?1:h<=60?2:3;
  function summarize(rows){const groups=ranges.map(()=>({w:0,l:0}));let missing=0;for(const r of rows){const i=bucket(r.hand);if(i===null){missing++;continue}groups[i][r.win?'w':'l']++}return {groups,missing};}
  const fmt=(w,l)=>w+l?(100*w/(w+l)).toFixed(1)+'% (N='+ (w+l)+')':'—';
- function render(host,id,rows,note,manual=false){if(!host)return;let d=$(id);if(!d){d=document.createElement('details');d.id=id;d.style.cssText='margin:9px 0;padding:8px;border:1px solid #567493;border-radius:8px;color:inherit';d.innerHTML='<summary style="cursor:pointer;font-weight:800;font-size:12px;min-height:28px;line-height:28px">SHOE STAGE ACCURACY <span style="font-weight:400;color:#aec5d7">• tap to expand / minimize</span></summary><table style="width:100%;font-size:11px;text-align:left;border-collapse:collapse"><thead><tr><th>Hands</th><th>W / L</th><th>Accuracy</th></tr></thead><tbody>'+ranges.map(r=>'<tr><td>'+r+'</td><td></td><td></td></tr>').join('')+'</tbody></table><div class="stage-late" style="font-size:11px;margin-top:7px"></div><div class="stage-note" style="font-size:11px;margin-top:5px;color:#aec5d7"></div>';if(manual){const label=document.createElement('label');label.style.cssText='display:block;font-size:11px;margin-top:8px';label.textContent='Actual graded hand # (including ties, optional): ';const input=document.createElement('input');input.id=id+'Hand';input.type='number';input.min='1';input.max='250';input.inputMode='numeric';input.placeholder='Unknown';input.style.cssText='width:90px;padding:6px';label.append(input);d.append(label);}host.append(d);}
+ function render(host,id,rows,note,manual=false){if(!host)return;let d=$(id);if(!d){d=document.createElement('details');d.id=id;d.style.cssText='margin:9px 0;padding:8px;border:1px solid #567493;border-radius:8px;color:inherit';d.innerHTML='<summary style="cursor:pointer;font-weight:800;font-size:12px;min-height:28px;line-height:28px">'+(id==='allStage-mlv307Pick'?'ML QUALIFIED — SHOE STAGE ACCURACY':'SHOE STAGE ACCURACY')+' <span style="font-weight:400;color:#aec5d7">• tap to expand / minimize</span></summary><table style="width:100%;font-size:11px;text-align:left;border-collapse:collapse"><thead><tr><th>Hands</th><th>W / L</th><th>Accuracy</th></tr></thead><tbody>'+ranges.map(r=>'<tr><td>'+r+'</td><td></td><td></td></tr>').join('')+'</tbody></table><div class="stage-late" style="font-size:11px;margin-top:7px"></div><div class="stage-note" style="font-size:11px;margin-top:5px;color:#aec5d7"></div>';if(manual){const label=document.createElement('label');label.style.cssText='display:block;font-size:11px;margin-top:8px';label.textContent='Actual graded hand # (including ties, optional): ';const input=document.createElement('input');input.id=id+'Hand';input.type='number';input.min='1';input.max='250';input.inputMode='numeric';input.placeholder='Unknown';input.style.cssText='width:90px;padding:6px';label.append(input);d.append(label);}host.append(d);}
  const a=summarize(rows);d.querySelectorAll('tbody tr').forEach((tr,i)=>{const g=a.groups[i];tr.cells[1].textContent=g.w+'W / '+g.l+'L';tr.cells[2].textContent=fmt(g.w,g.l)});const early=a.groups.slice(0,2).reduce((x,g)=>[x[0]+g.w,x[1]+g.l],[0,0]),late=a.groups.slice(2).reduce((x,g)=>[x[0]+g.w,x[1]+g.l],[0,0]);d.querySelector('.stage-late').textContent='Hands 1–45: '+fmt(...early)+' • After hand 45: '+fmt(...late);d.querySelector('.stage-note').textContent=note+(a.missing?' '+a.missing+' calls without known hand position excluded.':'')+' Descriptive only; small samples are unreliable.';}
  function manualHand(id){const el=$(id+'Hand');if(!el)return null;const n=Number(el.value);el.value='';return Number.isInteger(n)&&n>=1&&n<=250?n:null;}
  window.__ALL_AI_STAGE_REPORT__={bucket,summarize,render,manualHand};
@@ -22259,12 +22242,20 @@ const VERSION=537, $=id=>document.getElementById(id);
 function history(){try{return (state.hands||[]).map(h=>typeof h==='string'?h:h?.r).filter(x=>x==='P'||x==='B'||x==='T').join('')}catch(_){return ''}}
 function color(){return String(state?.currentShoeColor||'none')}
 function ignore(){try{return localStorage.getItem('v452_ignore_ties')==='1'}catch(_){return false}}
+const stageRanges=['1–20','21–45','46–60','61+'];
+function stageIndex(hand){return Number.isInteger(hand)&&hand>0?(hand<=20?0:hand<=45?1:hand<=60?2:3):-1}
+function blankStages(){return stageRanges.map(()=>({w:0,l:0}))}
+function stageAdd(x,hand,win,delta){const i=stageIndex(hand);if(i>=0){const g=x.stageTotalsV1[i],k=win?'w':'l';g[k]=Math.max(0,g[k]+delta)}}
 function data(){
   if(!state.mlRawResearchV537||typeof state.mlRawResearchV537!=='object')state.mlRawResearchV537={wins:0,losses:0,pending:null,ledger:[],session:1};
   const x=state.mlRawResearchV537;
   x.wins=Number(x.wins)||0;x.losses=Number(x.losses)||0;
   if(!Array.isArray(x.ledger))x.ledger=[];
   if(!Number.isInteger(x.session))x.session=1;
+  if(!Array.isArray(x.stageTotalsV1)||x.stageTotalsV1.length!==4){
+    x.stageTotalsV1=blankStages();
+    for(const e of x.ledger)if(e&&typeof e.win==='boolean')stageAdd(x,e.hand,e.win,1);
+  }
   return x;
 }
 function save(){try{persist()}catch(e){console.warn('V537 raw-lean accuracy save',e)}}
@@ -22293,6 +22284,7 @@ function settle(actual){
   if(actual==='P'||actual==='B'){
     const win=p.side===actual;
     if(win)x.wins++;else x.losses++;
+    stageAdd(x,hand,win,1);
     x.ledger.push({hand,prefix:seq,actual,side:p.side,win,session:x.session,lockedAt:p.lockedAt});
     if(x.ledger.length>150)x.ledger.splice(0,x.ledger.length-150);
   }
@@ -22304,6 +22296,7 @@ function afterUndo(){
   const e=x.ledger[x.ledger.length-1];
   if(e&&e.session===x.session&&e.hand===hand&&e.prefix===seq){
     x.ledger.pop();
+    stageAdd(x,e.hand,e.win,-1);
     if(e.win)x.wins=Math.max(0,x.wins-1);else x.losses=Math.max(0,x.losses-1);
   }
   x.pending=null;save();paint();
@@ -22315,7 +22308,7 @@ function afterClear(before){
 }
 function reset(){
   if(!confirm('Reset only the ML RAW LEAN research accuracy? Official ML accuracy and saved shoes stay unchanged.'))return;
-  const x=data();x.wins=0;x.losses=0;x.pending=null;x.ledger=[];save();paint();setTimeout(()=>arm(),100);
+  const x=data();x.wins=0;x.losses=0;x.pending=null;x.ledger=[];x.stageTotalsV1=blankStages();save();paint();setTimeout(()=>arm(),100);
 }
 function mount(){
   const panel=$('mlRoadTrainerV155');if(!panel)return null;
@@ -22338,6 +22331,21 @@ function mount(){
   return box;
 }
 function put(id,v){const el=$(id);if(el&&el.textContent!==v)el.textContent=v}
+function paintStages(){
+  const panel=$('mlRoadTrainerV155');if(!panel)return;
+  const x=data();let d=$('mlRawStageV1');
+  if(!d){d=document.createElement('details');d.id='mlRawStageV1';d.open=true;d.style.cssText='margin:9px 0;padding:8px;border:1px solid #567493;border-radius:8px;color:inherit';
+    d.innerHTML='<summary style="cursor:pointer;font-weight:800;font-size:12px;min-height:28px;line-height:28px">ML RAW LEAN — SHOE STAGE ACCURACY</summary><table style="width:100%;font-size:11px;text-align:left;border-collapse:collapse"><thead><tr><th>Hands</th><th>W / L</th><th>Accuracy</th></tr></thead><tbody>'+stageRanges.map(r=>'<tr><td>'+r+'</td><td></td><td></td></tr>').join('')+'</tbody></table><div class="raw-stage-late" style="font-size:11px;margin-top:7px"></div><div class="raw-stage-note" style="font-size:11px;color:#aec5d7;margin-top:5px"></div>';
+    const anchor=$('v570MlStatus');if(anchor?.parentNode===panel)anchor.insertAdjacentElement('afterend',d);else panel.appendChild(d);
+  }
+  const fmt=(w,l)=>w+l?(100*w/(w+l)).toFixed(1)+'% (N='+ (w+l)+')':'—';
+  const gs=x.stageTotalsV1;
+  d.querySelectorAll('tbody tr').forEach((tr,i)=>{const g=gs[i];tr.cells[1].textContent=g.w+'W / '+g.l+'L';tr.cells[2].textContent=fmt(g.w,g.l)});
+  const a=gs.slice(0,2).reduce((t,g)=>[t[0]+g.w,t[1]+g.l],[0,0]),b=gs.slice(2).reduce((t,g)=>[t[0]+g.w,t[1]+g.l],[0,0]);
+  d.querySelector('.raw-stage-late').textContent='Hands 1–45: '+fmt(...a)+' • After hand 45: '+fmt(...b);
+  const missing=Math.max(0,x.wins+x.losses-a[0]-a[1]-b[0]-b[1]);
+  d.querySelector('.raw-stage-note').textContent='Pre-result raw lean grades only. Ties and WAIT excluded. Separate from official ML; research only.'+(missing?' '+missing+' older grades have no retained hand position.':'');
+}
 function paint(){
   if(!mount())return;
   const x=data(),n=x.wins+x.losses,p=x.pending,locked=p&&p.hand===history().length+1&&p.prefix===history()&&p.color===color()&&p.ignoreTies===ignore()&&p.session===x.session;
@@ -22345,6 +22353,7 @@ function paint(){
   put('v537RawWL',x.wins+'W / '+x.losses+'L');
   put('v537RawN','N='+n);
   put('v537RawLock',locked?(p.side==='P'?'PLAYER':'BANKER')+' #'+p.hand:'—');
+  paintStages();
   put('v537RawNote',locked?'Locked before next result • ties not counted • raw lean is NOT a validated betting signal.':'Waiting for a fresh ML raw lean. No unshown or WAIT result will be graded.');
 }
 function boot(){
@@ -22376,7 +22385,7 @@ function boot(){
   setTimeout(()=>{arm();paint()},5200);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(boot,5500),{once:true});else setTimeout(boot,5500);
-window.__V537_ML_RAW_RESEARCH__={version:VERSION,arm,settle,paint,getStats:()=>{const x=data();return {wins:x.wins,losses:x.losses,pending:x.pending,session:x.session}},reset};
+window.__V537_ML_RAW_RESEARCH__={version:VERSION,arm,settle,paint,paintStages,getStats:()=>{const x=data();return {wins:x.wins,losses:x.losses,pending:x.pending,session:x.session}},reset};
 })();
 </script>
 
@@ -23292,7 +23301,7 @@ function mount(){
     btn.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();
       if(!confirm('Reset both ML accuracy counters? Saved shoes, game results, and other AI counters will remain unchanged.'))return;
       const a=acc();delete a.models[KEY];delete a.pending[KEY];
-      const r=raw();r.wins=0;r.losses=0;r.pending=null;r.ledger=[];r.session++;
+      const r=raw();r.wins=0;r.losses=0;r.pending=null;r.ledger=[];r.stageTotalsV1=Array.from({length:4},()=>({w:0,l:0}));r.session++;
       save();paint();setTimeout(()=>{try{ensureOfficialLock();window.__V537_ML_RAW_RESEARCH__?.arm?.()}catch(_){ }paint()},200);
     });
   }
@@ -23307,6 +23316,7 @@ function paint(){
   set('mlv203Pending',lock?(lock.side==='P'?'PLAYER':'BANKER')+' #'+lock.hand:'—');
   const r=raw(),total=r.wins+r.losses;
   set('v570RawRate',total?(100*r.wins/total).toFixed(1)+'%':'—');
+  window.__V537_ML_RAW_RESEARCH__?.paintStages?.();
   set('v570RawWL',winLoss(r.wins,r.losses));set('v570RawN',`N=${total}`);
   const hp=(state.hands||[]).map(h=>typeof h==='string'?h:h?.r).filter(x=>x==='P'||x==='B'||x==='T').join('');
   const p=r.pending;
@@ -24288,8 +24298,8 @@ function refreshView(){
  if($('v596LastMain'))$('v596LastMain').value=d.lastMain;
  $('v591ModeState')?.classList.toggle('on',enabled);
  set('v591ModeState',enabled?'ON':'OFF');
- set('mainRoadDisplayTitle',enabled?`${types[d.road].name} • derived RED / BLUE input`:'Main Road • collision-aware downward streaks');
- set('roadModeHint',enabled?`Showing only ${types[d.road].name} marks; ${current.length} entered. These are NOT real Banker/Player results. Turn OFF to return to the saved Main Road.`:'When downward space is occupied, the next same-side result goes down-right beside the blocker. Existing circles stay put. Prediction engines are unchanged.');
+ set('mainRoadDisplayTitle',enabled?`${types[d.road].name} • derived RED / BLUE input`:'Main Road • standard dragon tails');
+ set('roadModeHint',enabled?`Showing only ${types[d.road].name} marks; ${current.length} entered. These are NOT real Banker/Player results. Turn OFF to return to the saved Main Road.`:'When downward space is occupied, the streak continues right on its current row. Existing circles stay put. Prediction engines are unchanged.');
  set('v538EntryStatus',enabled?`${types[d.road].name} • ${current.length} marks`:`Hand ${((window.state?.hands||[]).length)+1} · normal P/B/T`);
  const dock=$('v538InputDock');
  if(dock){const title=dock.querySelector('.v538-input-heading>span');if(title)title.textContent=enabled?'ENTER DERIVED RED / BLUE MARK':'ENTER HAND RESULT';
@@ -24510,8 +24520,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   $('v597Matcher').value=d.matcher;$('v597LiveHand').value=d.liveHand;$('v597LastMain').value=d.lastMain;
   $('v597Grading').hidden=!enabled;
   $('v597ModeState').classList.toggle('on',enabled);set('v597ModeState',enabled?'ON':'OFF');
-  set('v597DisplayTitle',enabled?`${types[d.road].name} • derived RED / BLUE input — Road 2`:d.view==='bead'?'Bead Plate 2 • six rows down then right':'Main Road 2 • collision-aware downward streaks');
-  set('v597RoadHint',enabled?`Showing only Road 2's ${types[d.road].name} marks: ${current().length} entered. These are NOT real Banker/Player results.`:d.view==='bead'?'Bead Plate 2: P/B/T fills six rows downward, then moves right; independent from Road 1.':'Main Road 2: same collision-aware downward-streak layout as Road 1; independent from the saved-shoe library.');
+  set('v597DisplayTitle',enabled?`${types[d.road].name} • derived RED / BLUE input — Road 2`:d.view==='bead'?'Bead Plate 2 • six rows down then right':'Main Road 2 • standard dragon tails');
+  set('v597RoadHint',enabled?`Showing only Road 2's ${types[d.road].name} marks: ${current().length} entered. These are NOT real Banker/Player results.`:d.view==='bead'?'Bead Plate 2: P/B/T fills six rows downward, then moves right; independent from Road 1.':'Main Road 2: same horizontal collision rule as Road 1; independent from the saved-shoe library.');
   set('v597InputTitle',enabled?`ENTER ROAD 2 ${types[d.road].name.toUpperCase()} RED / BLUE MARKS`:'ENTER MAIN ROAD 2 HAND RESULT');
   set('v597EntryStatus',enabled?`${current().length} ${types[d.road].name} marks`:`Hand ${d.hands.length+1} · independent`);
   set('v597PKey',enabled?'BL':'P');set('v597PLabel',enabled?'BLUE MARK':'PLAYER');
@@ -25564,26 +25574,125 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 (function(){'use strict';
 const CBR={"p":[0.533881897908017,0.5092244449294834,0.5357729560887194,0.5100641180429177,0.5264724667743738,0.5129074610650125,0.502615378713553,0.5056623108167868,0.5239343124741243,0.5297795854566221,0.4963450224719684,0.5019808144558424,0.5181321586140565,0.504925421625568,0.49314400671495445,0.5015885490754592,0.49287270569377867,0.49080358166657123,0.49269565846062285,0.4896896771140722,0.4962463695077009,0.5186399977234396,0.4848597073134955,0.5098492499249933,0.49879552629062057,0.4927563479108905,0.5055633924683508,0.49908185132236066,0.4870144830993593,0.49724041538296915,0.5096603787332852,0.5024979280258876,0.5479652545772997,0.5036254103332948,0.5053236708293846,0.5155493352839546,0.5203611261766592,0.5080742445310197,0.5028342124205757,0.5156300861499972,0.491975026406825,0.48677263118648645,0.5041297192731414,0.5062380080230704,0.5109750925766332,0.5138904435988496,0.4920199366909462,0.5256711207336635,0.5161957391320546,0.5072879410718795,0.5091993525127182,0.5125205918726681,0.4967500241244093,0.5176476521095742,0.5179779954518887,0.5093524535517403,0.5047185555476328,0.508559707953194,0.5015342127873053,0.49957507013417146,0.498456620542147,0.5134222353312052,0.5098605474610257,0.5046118265694683,0.5061610414187255,0.506592601959711,0.5265617176117188,0.5080371758532569,0.49817725545760594,0.5078819786789848,0.5021282425266744,0.506280417852273,0.5096574278461059,0.4916383601189491,0.523778390393748,0.5084531857187962,0.5078726442161681,0.4835002114322029,0.5266666008787603,0.4822134482394588,0.5050510546408663,0.5196503927493632,0.49245277948559624,0.5060715966173044,0.5108955864420259,0.5133074660691641,0.4904821983108297,0.5093016238782385,0.5072827722466065,0.49993718863064035,0.5088823810687785,0.5102533763247353,0.5334468151036434,0.49979354622601824,0.5029488055681898,0.5180581417083091,0.47545939447243923,0.5027291971773619,0.4971995364173446,0.486291024900454,0.49336770810181757,0.4973075240276041,0.5251837411055083,0.5089960194530583,0.4944319385014033,0.5010934944164439,0.49456387507418437,0.5184586076489835,0.5063895814347964,0.5049688647480969,0.5236351965481165,0.49778536250897454,0.49809874256632203,0.5174987931476563,0.5145727094969333,0.5114686795654435,0.49446879797677673,0.5106934789377559,0.5043684161412127,0.5053222876349632,0.505751130709141,0.5051245243284301,0.5004808625850463,0.512618487765321,0.4936861892612266,0.5122832060024372,0.5009304192709466,0.497340109411548,0.5057769754547377,0.5066287038092265,0.5158265367803935,0.5161528734671599,0.5182918344825587,0.49966235532913905,0.5016166352860298,0.49606769203984485,0.496658963065787,0.5086475651972833,0.494285069446823,0.5007194519056806,0.5283091747790234,0.510075573818066,0.49854058163566695,0.5055576152454571,0.5120964481742001,0.4989310573398793,0.509567358003732,0.496260494720012,0.49338069055914685,0.5169230628111285,0.49541425401436745,0.5198845384378149,0.4706755599293477,0.5121165841194002,0.4721138142031989,0.5100882976902023,0.4948621063656012,0.5096679731372966,0.4918479166407581,0.5024105651011221,0.49529413065942407,0.5043594052942073,0.5200376043328364,0.5028526577956591,0.512059730146037,0.49782260812418333,0.4983920216382856,0.5207866895205504,0.4801663332126276,0.5047612410393885,0.48554301944021244,0.5329851985743033,0.49774463968061644,0.5075317110153853,0.512441059137422,0.498158115666556,0.4942272243909037,0.5077775941691469,0.5012266975929314,0.49546421035223703,0.5026126759668484,0.5043174942150193,0.5162726016046547,0.4997840536152868,0.5127159165232977,0.5158285621472504,0.5027508852785224,0.5046372458417507,0.5098124497134615,0.5078359447176344,0.5237865222850222,0.4905403225867561,0.49767113756900755,0.5060987278469036,0.4910171917538202,0.5267114290054808,0.5082588817737904,0.5038228056871941,0.4925409883002929,0.4981838658442017,0.509098662159214,0.5167083761856464,0.5097006710495037,0.5100341887569562,0.5023641587948586,0.4945585600740671,0.500758115469551,0.5054420239705765,0.504638788528493,0.5065489608617733,0.5094748313278438,0.5002326264690052,0.5055283544317456,0.5095151068595355,0.5018135591297462,0.5097861429168141],"physical":[0.5098475322678863,0.5030619894442585,0.5047408366681614,0.5071432917524453,0.5083701924792764,0.5089570128578909,0.5083215309662122,0.5082472454790387,0.5061277090261446,0.5107042377841337,0.5075475054495171,0.4997482244073811,0.5149453744754621,0.504925421625568,0.5027302095688101,0.5091600337838549,0.5052766902648304,0.502889742841567,0.5071643567217814,0.5048698544647384,0.5087689733827836,0.5072143966762218,0.5077437697508385,0.5088758836633672,0.5058799828608846,0.4993508913997518,0.5052609324933494,0.5039808549678203,0.5071121624727407,0.4971852236906285,0.5063260400592519,0.5051103347870525,0.5078344834962626,0.5086979185399607,0.5184358929747638,0.5155493352839546,0.5163791824854922,0.5056146157536747,0.5129192387931929,0.508833440026747,0.5114935279912345,0.4916403574983513,0.5042123136586042,0.5062380080230704,0.5039689717425817,0.5041682524708265,0.4968603354247651,0.5235561875446685,0.5139386752190355,0.5072879410718795,0.5021133233757905,0.5125205918726681,0.5039737761749841,0.5176476521095742,0.5109274453381859,0.5069927403550164,0.5150016688804908,0.5115304918906197,0.4966416076824166,0.4870601975888675,0.5059026022611222,0.5134222353312052,0.5129028775713822,0.5021810039680104,0.49881506745419363,0.506592601959711,0.5134210378445391,0.5080371758532569,0.5005952319531982,0.5078819786789848,0.5071495249519412,0.506280417852273,0.5092929932122369,0.5057185797320335,0.5068368910583707,0.5093704157219534,0.4966515134399287,0.5038802706332197,0.5085665900237557,0.491857717204248,0.506415111441129,0.5113752271904762,0.5046603078952668,0.5066180403128617,0.4995396230184387,0.5133074660691641,0.5057962580355061,0.5147667050721505,0.5068709187619684,0.49743436211901915,0.5047132739695704,0.512201517826435,0.5059157591524974,0.5071562544663204,0.5045116725193303,0.5068503514670539,0.5107199158418088,0.5054338869656639,0.5050151748228734,0.5055694157520607,0.5046407341006538,0.5021729002289843,0.5081717418853958,0.5017209199393847,0.5045877249976242,0.506170039025595,0.5038571788338283,0.5160509006872285,0.5041132167850143,0.5025433977193183,0.51385324415115,0.5026081915096925,0.5080417048433117,0.513023756942086,0.5200098907818413,0.5114686795654435,0.5039709897946867,0.5108004137271335,0.5070213107061552,0.5079021219494877,0.5083373976697781,0.5051245243284301,0.5055049057142986,0.5101815802041476,0.4981810844021247,0.5122832060024372,0.5109862444272034,0.5047736121468367,0.5117012915274958,0.5071590001139646,0.5191969963033152,0.5163144022018314,0.5142064262066866,0.5021606671057848,0.5042055502267615,0.4985087074204425,0.4990420267730895,0.5037340408492561,0.5014707482663983,0.5057266464247373,0.50764927113966,0.5151763295562467,0.4960040961765586,0.5055576152454571,0.5125600779768791,0.506340197213769,0.5062395347682849,0.5033436806016214,0.5067920562933421,0.5070461375468535,0.5048181070362352,0.5152822292065712,0.5063288520767117,0.5099033984668623,0.5076520244757108,0.5055927125747124,0.5021309011520533,0.512312992734356,0.5070381874588054,0.5075310933561782,0.508929428550657,0.5019683904265625,0.5148466293727172,0.5006807134421599,0.5062902117183605,0.506211338136079,0.5004980669396656,0.5102614250250026,0.5021912831945218,0.5100469155017517,0.508139987756758,0.50524194226065,0.512541657251872,0.5026070281255391,0.5112977874700227,0.4981212779798871,0.5039739985866261,0.5080109219942213,0.5063125664244366,0.49546421035223703,0.5051518661063511,0.5068822566282446,0.5078998617651201,0.5047689373683569,0.5102794961059143,0.5161451333901954,0.505264639704915,0.5046372458417507,0.5155974456905384,0.5056102027827516,0.5190243875078725,0.4929930241996899,0.5026478489446976,0.5060987278469036,0.5129333092178185,0.5293449861505083,0.5108827650003973,0.5038228056871941,0.49739180806629874,0.49816570450264375,0.5100995149967275,0.5011298394469957,0.5175401945362363,0.5075843597007409,0.5024114419707558,0.49703135287443745,0.5008187647071151,0.5107141251691053,0.5021619824711354,0.5090817056660821,0.5022117021110398,0.5027361158660403,0.5061917569635551,0.5070626823938332,0.49683169472104366,0.5097861429168141],"ref":[109,29,134,91,71,55,54,3,81,23,71,27,20,0,85,9,143,9,83,45,132,92,94,31,69,25,79,22,37,4,138,9,62,4,23,0,10,1,6,9,12,2,4,0,9,4,4,3,3,0,9,0,17,0,5,3,12,11,14,7,7,0,11,3,5,0,14,0,9,0,2,0,96,22,236,140,96,56,33,4,153,43,74,18,21,0,151,10,126,9,75,38,239,133,106,42,59,15,156,47,37,10,123,5,174,14,26,1,7,3,23,16,6,6,6,0,18,2,7,3,3,0,10,1,16,0,12,5,32,16,11,2,10,1,11,3,7,2,11,2,13,2,5,0,49,17,244,156,48,31,26,4,149,46,32,10,9,3,118,10,58,5,48,23,236,148,49,19,30,12,137,44,18,2,62,4,182,6,14,0,3,3,20,14,1,4,1,0,16,7,2,1,2,0,13,1,3,0,4,2,22,23,7,1,4,1,16,10,1,1,5,3,24,1,2,0]};
 function context(a){const q=a.replace(/T/g,''), last=q.at(-1),tail=q.slice(-10);let r=0,sw=0;for(let i=q.length-1;i>=0&&q[i]===last;i--)r++;for(let i=1;i<tail.length;i++)sw+=+(tail[i]!==tail[i-1]);let bal=(2*(q.match(/B/g)||[]).length-q.length)/q.length;return (((((a.length<24?0:a.length<44?1:2)*2+ +a.endsWith('T'))*2+ +(last==='P'))*3+Math.min(r,3)-1)*3+(bal<-.15?0:bal>.15?2:1))*2+ +(sw/Math.max(1,tail.length-1)>=.6)}
-function forecast(a){return CBR.p[context(a)]}
+const PHYSICAL=[0.5098475322678863,0.5030619894442585,0.5047408366681614,0.5071432917524453,0.5083701924792764,0.5089570128578909,0.5083215309662122,0.5082472454790387,0.5061277090261446,0.5107042377841337,0.5075475054495171,0.4997482244073811,0.5149453744754621,0.504925421625568,0.5027302095688101,0.5091600337838549,0.5052766902648304,0.502889742841567,0.5071643567217814,0.5048698544647384,0.5087689733827836,0.5072143966762218,0.5077437697508385,0.5088758836633672,0.5058799828608846,0.4993508913997518,0.5052609324933494,0.5039808549678203,0.5071121624727407,0.4971852236906285,0.5063260400592519,0.5051103347870525,0.5078344834962626,0.5086979185399607,0.5184358929747638,0.5155493352839546,0.5163791824854922,0.5056146157536747,0.5129192387931929,0.508833440026747,0.5114935279912345,0.4916403574983513,0.5042123136586042,0.5062380080230704,0.5039689717425817,0.5041682524708265,0.4968603354247651,0.5235561875446685,0.5139386752190355,0.5072879410718795,0.5021133233757905,0.5125205918726681,0.5039737761749841,0.5176476521095742,0.5109274453381859,0.5069927403550164,0.5150016688804908,0.5115304918906197,0.4966416076824166,0.4870601975888675,0.5059026022611222,0.5134222353312052,0.5129028775713822,0.5021810039680104,0.49881506745419363,0.506592601959711,0.5134210378445391,0.5080371758532569,0.5005952319531982,0.5078819786789848,0.5071495249519412,0.506280417852273,0.5092929932122369,0.5057185797320335,0.5068368910583707,0.5093704157219534,0.4966515134399287,0.5038802706332197,0.5085665900237557,0.491857717204248,0.506415111441129,0.5113752271904762,0.5046603078952668,0.5066180403128617,0.4995396230184387,0.5133074660691641,0.5057962580355061,0.5147667050721505,0.5068709187619684,0.49743436211901915,0.5047132739695704,0.512201517826435,0.5059157591524974,0.5071562544663204,0.5045116725193303,0.5068503514670539,0.5107199158418088,0.5054338869656639,0.5050151748228734,0.5055694157520607,0.5046407341006538,0.5021729002289843,0.5081717418853958,0.5017209199393847,0.5045877249976242,0.506170039025595,0.5038571788338283,0.5160509006872285,0.5041132167850143,0.5025433977193183,0.51385324415115,0.5026081915096925,0.5080417048433117,0.513023756942086,0.5200098907818413,0.5114686795654435,0.5039709897946867,0.5108004137271335,0.5070213107061552,0.5079021219494877,0.5083373976697781,0.5051245243284301,0.5055049057142986,0.5101815802041476,0.4981810844021247,0.5122832060024372,0.5109862444272034,0.5047736121468367,0.5117012915274958,0.5071590001139646,0.5191969963033152,0.5163144022018314,0.5142064262066866,0.5021606671057848,0.5042055502267615,0.4985087074204425,0.4990420267730895,0.5037340408492561,0.5014707482663983,0.5057266464247373,0.50764927113966,0.5151763295562467,0.4960040961765586,0.5055576152454571,0.5125600779768791,0.506340197213769,0.5062395347682849,0.5033436806016214,0.5067920562933421,0.5070461375468535,0.5048181070362352,0.5152822292065712,0.5063288520767117,0.5099033984668623,0.5076520244757108,0.5055927125747124,0.5021309011520533,0.512312992734356,0.5070381874588054,0.5075310933561782,0.508929428550657,0.5019683904265625,0.5148466293727172,0.5006807134421599,0.5062902117183605,0.506211338136079,0.5004980669396656,0.5102614250250026,0.5021912831945218,0.5100469155017517,0.508139987756758,0.50524194226065,0.512541657251872,0.5026070281255391,0.5112977874700227,0.4981212779798871,0.5039739985866261,0.5080109219942213,0.5063125664244366,0.49546421035223703,0.5051518661063511,0.5068822566282446,0.5078998617651201,0.5047689373683569,0.5102794961059143,0.5161451333901954,0.505264639704915,0.5046372458417507,0.5155974456905384,0.5056102027827516,0.5190243875078725,0.4929930241996899,0.5026478489446976,0.5060987278469036,0.5129333092178185,0.5293449861505083,0.5108827650003973,0.5038228056871941,0.49739180806629874,0.49816570450264375,0.5100995149967275,0.5011298394469957,0.5175401945362363,0.5075843597007409,0.5024114419707558,0.49703135287443745,0.5008187647071151,0.5107141251691053,0.5021619824711354,0.5090817056660821,0.5022117021110398,0.5027361158660403,0.5061917569635551,0.5070626823938332,0.49683169472104366,0.5097861429168141];
+let profile=null;
+function librarySnapshot(){
+  const ignore=typeof v452IgnoreTies==='function'&&v452IgnoreTies();
+  const color=typeof v510ScopeColor==='function'?v510ScopeColor():null;
+  let source=[];
+  try{source=color==='red'?(state.redPatternLibrary||[]):color==='black'?(state.blackPatternLibrary||[]):[...(state.redPatternLibrary||[]),...(state.blackPatternLibrary||[])];}catch(e){return {ignore,color,seqs:[],key:'unavailable'}}
+  const seqs=[...new Set(source.map(sh=>String(typeof sh==='string'?sh:sh?.sequence||'').toUpperCase().trim()).filter(q=>/^[BPT]+$/.test(q)).map(q=>ignore?q.replace(/T/g,''):q).filter(q=>q.length>9))].sort();
+  return {ignore,color,seqs,key:JSON.stringify([ignore,color,seqs])};
+}
+function buildProfile(snap){
+  const total=Array.from({length:216},()=>[0,0]);
+  const shoes=snap.seqs.map(q=>{const counts=Array.from({length:216},()=>[0,0]);for(let j=9;j<q.length;j++){const prefix=q.slice(0,j),next=q[j];if(next==='T'||!/[BP]/.test(prefix))continue;const k=context(prefix);if(k<0||k>=216)continue;counts[k][0]+=+(next==='B');counts[k][1]++;total[k][0]+=+(next==='B');total[k][1]++;}return {q,counts};});
+  return {...snap,total,shoes};
+}
+function ensureProfile(){const snap=librarySnapshot();if(!profile||snap.key!==profile.key)profile=buildProfile(snap);return profile;}
+function forecast(a,prof){
+  const q=prof.ignore?a.replace(/T/g,''):a;if(q.length<9||!/[BP]/.test(q))return null;
+  const k=context(q),prior=PHYSICAL[k];if(!Number.isFinite(prior))return null;
+  let [b,n]=prof.total[k];let excluded=0;
+  // Exclude records that reproduce the active prefix: their unseen suffix cannot be treated as independent evidence.
+  for(const sh of prof.shoes){if(sh.q.length>=q.length&&sh.q.startsWith(q)){b-=sh.counts[k][0];n-=sh.counts[k][1];excluded++;}}
+  // Same predeclared physical prior weight as the original research model.
+  const p=(200*prior+b)/(200+n);
+  return {p,ref:n,libraryRate:n?b/n:null,prior,shoes:prof.shoes.length,excluded,scope:prof.color||'combined',key:prof.key};
+}
 
-const KEY='cbrAutoResearchV1',labels=['Overall','10–24','25–44','45+'];
+const KEY='cbrAutoResearchFullLibraryV2',labels=['Overall','10–24','25–44','45+'];
 const $=id=>document.getElementById(id),hist=()=>originalCurrentSequence().join('');
 const stage=n=>n<=24?1:n<=44?2:3;
 let db={session:0,seen:null,rows:[]},shown=null,locked=null,committing=false,mounted=false;
 try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x&&Array.isArray(x.rows)&&Number.isInteger(x.session)&&(x.seen===null||typeof x.seen==='string'))db=x}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
-function estimate(s){if(s.length<9||!s.replace(/T/g,''))return null;const i=context(s),p=forecast(s);return Number.isFinite(p)?{seq:s,p,side:p>=.5?'B':'P',ref:CBR.ref[i]}:null}
+function estimate(s,prof=ensureProfile()){if(s.length<9||!s.replace(/T/g,''))return null;const f=forecast(s,prof);return f&&Number.isFinite(f.p)?{...f,seq:s,side:f.p>=.5?'B':'P'}:null}
 function reconcile(s){if(db.seen===s)return;const old=db.seen;if(typeof old==='string'){if(s.length>0&&old.startsWith(s)&&s.length<old.length){db.rows=db.rows.filter(r=>r.session!==db.session||r.after.length<=s.length)}else db.session++}db.seen=s;shown=null;locked=null;save()}
 function counts(rows){let w=0,l=0,t=0,b=0;for(const r of rows){if(r.actual==='T'){t++;continue}if(r.side===r.actual)w++;else l++;if(r.actual==='B')b++}return {w,l,t,b}}
-function paint(){if(!mounted)return;const e=$('cbrAutoPick');e.textContent=committing?'Processing…':shown?(shown.side==='B'?'BANKER':'PLAYER'):'WAIT';e.style.color=shown&&!committing?(shown.side==='B'?'#ff7777':'#87baff'):'inherit';$('cbrAutoDetail').textContent=shown&&!committing?`Hand ${shown.seq.length+1} · Model Banker estimate ${(shown.p*100).toFixed(2)}% (non-tie) · Reference decisions: ${shown.ref}`:'Automatic evaluation begins at hand 10.';const rows=db.rows;const f=c=>`${c.w}W / ${c.l}L · ${c.w+c.l?(100*c.w/(c.w+c.l)).toFixed(1)+'%':'—'} · ${c.t} ties`; $('cbrAutoCounts').textContent=f(counts(rows));$('cbrAutoStages').textContent=labels.slice(1).map((l,i)=>l+': '+f(counts(rows.filter(r=>stage(r.after.length)===i+1)))).join(' | ');const q=counts(rows);$('cbrAutoBaseline').textContent='Always-Banker comparison: '+(q.w+q.l?(100*q.b/(q.w+q.l)).toFixed(1)+'%':'—')}
-function refresh(){if(!mounted||committing)return;try{const s=hist();reconcile(s);if(!shown||shown.seq!==s)shown=estimate(s);paint()}catch(e){shown=null;paint()}}
+function paint(){if(!mounted)return;const e=$('cbrAutoPick');e.textContent=committing?'Processing…':shown?(shown.side==='B'?'BANKER':'PLAYER'):'WAIT';e.style.color=shown&&!committing?(shown.side==='B'?'#ff7777':'#87baff'):'inherit';$('cbrAutoDetail').textContent=shown&&!committing?`Hand ${shown.seq.length+1} · Model Banker estimate ${(shown.p*100).toFixed(2)}% (non-tie) · Library: ${shown.shoes} unique shoes (${shown.scope}) · ${shown.ref} comparable decisions · Library Banker frequency ${shown.libraryRate===null?'—':(shown.libraryRate*100).toFixed(2)+'%'} · Physical reference ${(shown.prior*100).toFixed(2)}% · ${shown.excluded} matching-prefix shoes excluded`:'Automatic evaluation begins after nine eligible hands; respects Ignore Ties.';const rows=db.rows;const f=c=>`${c.w}W / ${c.l}L · ${c.w+c.l?(100*c.w/(c.w+c.l)).toFixed(1)+'%':'—'} · ${c.t} ties`; $('cbrAutoCounts').textContent=f(counts(rows));$('cbrAutoStages').textContent=labels.slice(1).map((l,i)=>l+': '+f(counts(rows.filter(r=>stage(r.after.length)===i+1)))).join(' | ');const q=counts(rows);$('cbrAutoBaseline').textContent='Always-Banker comparison: '+(q.w+q.l?(100*q.b/(q.w+q.l)).toFixed(1)+'%':'—')}
+function refresh(){if(!mounted||committing)return;try{const s=hist();reconcile(s);const prof=ensureProfile();if(!shown||shown.seq!==s||shown.key!==prof.key)shown=estimate(s,prof);paint()}catch(e){shown=null;paint()}}
 function beforeCommit(){if(!mounted)return;const s=hist();reconcile(s);locked=shown?.seq===s?{...shown,session:db.session}:null;committing=true;shown=null;paint()}
 function afterCommit(actual){if(!mounted)return;const s=hist(),prior=db.seen;if(locked&&locked.session===db.session&&locked.seq===prior&&s===prior+actual&&/^[BPT]$/.test(actual)&&!db.rows.some(r=>r.session===db.session&&r.after===s)){db.rows.push({session:db.session,after:s,side:locked.side,actual})}if(typeof prior==='string'&&s===prior+actual)db.seen=s;else reconcile(s);save();locked=null;committing=false;shown=null;refresh()}
-function mount(){const p=$('cbrResearchPanel');if(!p||mounted)return;const d=document.createElement('div');d.id='cbrAutoPanel';d.style.cssText='padding:12px;margin:8px 0;border:1px solid #567a95;border-radius:8px';d.innerHTML='<b>CBR AI · Automatic experimental forecast</b><div id="cbrAutoPick" style="font-size:24px;font-weight:900;margin:8px 0">WAIT</div><div id="cbrAutoDetail"></div><div id="cbrAutoCounts" style="font-weight:bold;margin:8px 0"></div><div id="cbrAutoStages"></div><div id="cbrAutoBaseline" style="margin:8px 0"></div><button id="cbrAutoReset" type="button">Reset CBR live accuracy</button><p>Research forecast, not a validated betting advantage. Prior replay: 51.59% correct versus 51.11% always Banker on a reused holdout.</p>';const frame=p.querySelector('iframe');if(frame){const det=document.createElement('details');const sum=document.createElement('summary');sum.textContent='Historical research and replay (optional)';det.append(sum);p.insertBefore(d,frame);p.insertBefore(det,frame);det.append(frame)}else p.append(d);mounted=true;$('cbrAutoReset').onclick=()=>{db.rows=[];locked=null;save();paint()};refresh();setInterval(refresh,400)}
-window.__CBR_AUTO_RESEARCH__={beforeCommit,afterCommit,refresh,estimate,counts,get snapshot(){return shown},get ledger(){return db.rows.slice()}};
+function mount(){const p=$('cbrResearchPanel');if(!p||mounted)return;const d=document.createElement('div');d.id='cbrAutoPanel';d.style.cssText='padding:12px;margin:8px 0;border:1px solid #567a95;border-radius:8px';d.innerHTML='<b>CBR AI · Full-library experimental forecast</b><div id="cbrAutoPick" style="font-size:24px;font-weight:900;margin:8px 0">WAIT</div><div id="cbrAutoDetail"></div><div id="cbrAutoCounts" style="font-weight:bold;margin:8px 0"></div><div id="cbrAutoStages"></div><div id="cbrAutoBaseline" style="margin:8px 0"></div><button id="cbrAutoReset" type="button">Reset CBR live accuracy</button><p>Research forecast, not a validated betting advantage. Full saved-library context frequencies are recalculated when saved shoes or settings change. The physical reference is retained; old replay metrics and previous live ledger are separate. This updated model has not been prospectively validated.</p>';const frame=p.querySelector('iframe');if(frame){const det=document.createElement('details');const sum=document.createElement('summary');sum.textContent='Historical research and replay (optional)';det.append(sum);p.insertBefore(d,frame);p.insertBefore(det,frame);det.append(frame)}else p.append(d);mounted=true;$('cbrAutoReset').onclick=()=>{db.rows=[];locked=null;save();paint()};refresh();setInterval(refresh,400)}
+window.__CBR_AUTO_RESEARCH__={beforeCommit,afterCommit,refresh,estimate,counts,libraryProfile:()=>({shoes:ensureProfile().shoes.length,scope:ensureProfile().color||'combined'}),get snapshot(){return shown},get ledger(){return db.rows.slice()}};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 })();
 </script>
+
+<script id="shared-bead-history-check">
+(function(root){'use strict';
+if(root.__SHARED_BEAD_HISTORY_CHECK__)return;
+function clean(x){if(Array.isArray(x))x=x.map(h=>typeof h==='string'?h:h?.r??h?.result??'').join('');return String(x??'').toUpperCase().replace(/[^BPT]/g,'')}
+function normalize(x,ignore){const s=clean(x);return ignore?s.replace(/T/g,''):s}
+function pool(red,black,ignore){const map=new Map();for(const [color,list] of [['Red',red],['Black',black]])for(const sh of list||[]){const s=normalize(typeof sh==='string'?sh:sh?.sequence,ignore);if(!s)continue;let row=map.get(s);if(!row){row={s,colors:new Set()};map.set(s,row)}row.colors.add(color)}return Array.from(map.values(),r=>({s:r.s,colors:[...r.colors]}))}
+function check(live,rows,ignore){const q=normalize(live,ignore);const out={length:q.length,unique:rows.length,excluded:0,longest:0,matchingShoes:0,red:0,black:0};if(q.length<3)return out;let hits=[];for(const row of rows){const s=row.s;if(s.startsWith(q)){out.excluded++;continue}let n=0;for(let end=1;end<=s.length;end++){let k=0;while(k<q.length&&k<end&&q[q.length-1-k]===s[end-1-k])k++;if(k>n)n=k}if(n>=3)hits.push({n,colors:row.colors});if(n>out.longest)out.longest=n}if(out.longest<3)return out;for(const hit of hits){if(hit.n!==out.longest)continue;out.matchingShoes++;out.red+=+hit.colors.includes('Red');out.black+=+hit.colors.includes('Black')}return out}
+const ids=['seqAiSide','bestSide','futureFinal','v358DerivedResult','v579Pick','beadHistSide','v277Action','mlv307Pick','v566PlayerPick','v566BankerPick','v606EyePick','v606SmallPick','v606RoachPick','v512Pick','v513Pick','v600Pick','cbrAutoPick','counterLivePanel','roadPreviewAiPanel','derivedIndependentFinal'];
+let memory=null,revision=0,deliveries=new Map(),lastError=null,lastRun=null;
+function indexLibrary(red,black,ignore){
+ const groups=[Array.isArray(red)?red:[],Array.isArray(black)?black:[]];
+ const raw=groups.map(g=>g.map(sh=>String(typeof sh==='string'?sh:sh?.sequence??'').trim().toUpperCase()));
+ const key=JSON.stringify([!!ignore,raw]);
+ if(memory&&memory.key===key)return memory;
+ const valid=raw.map(g=>g.filter(q=>/^[BPT]+$/.test(q)));
+ const exact=pool(valid[0],valid[1],false),rows=pool(valid[0],valid[1],ignore);
+ memory={key,revision:++revision,updated:new Date().toISOString(),ignore:!!ignore,rawCount:raw[0].length+raw[1].length,validCount:valid[0].length+valid[1].length,redCount:valid[0].length,blackCount:valid[1].length,exactCount:exact.length,rows,exact,hands:exact.reduce((n,r)=>n+r.s.length,0),rawHands:valid.flat().reduce((n,q)=>n+q.length,0),uniqueSequences:new Set(exact.map(r=>r.s))};
+ return memory;
+}
+function audit(){return memory?{revision:memory.revision,updated:memory.updated,ignore:memory.ignore,rawCount:memory.rawCount,validCount:memory.validCount,redCount:memory.redCount,blackCount:memory.blackCount,exactCount:memory.exactCount,normalizedCount:memory.rows.length,hands:memory.hands,rawHands:memory.rawHands,match:main?{...main}:null,lastRun,lastError,deliveries:Array.from(deliveries.values())}:null}
+function verify(){
+ const m=memory;if(!m)return {ok:false,checks:[['Library loaded',false,'No index yet']]};
+ const raw=[...(state.redPatternLibrary||[]),...(state.blackPatternLibrary||[])];
+ const seqs=raw.map(sh=>String(typeof sh==='string'?sh:sh?.sequence??'').trim().toUpperCase());
+ const valid=seqs.filter(q=>/^[BPT]+$/.test(q));
+ const unique=new Set(valid),recall=valid.filter(q=>m.uniqueSequences.has(q)).length;
+ const normalized=new Set(valid.map(q=>normalize(q,m.ignore)).filter(Boolean));
+ const fixture=pool(['BBPTPBBP','BBPTPBBP'],['BBPTPBBP','PPPPBBPTPBBP'],false);
+ const sample=check('TBBPTPBBP',fixture,false);
+ const checks=[['Full record coverage',recall===seqs.length,`${recall} / ${seqs.length} records recalled exactly`],['Unique sequence coverage',unique.size===m.exactCount&&[...unique].every(q=>m.uniqueSequences.has(q)),`${m.exactCount} unique sequences indexed`],['Normalized search coverage',normalized.size===m.rows.length&&m.rows.every(r=>normalized.has(r.s)),`${m.rows.length} unique search sequences`],['Duplicate / cross-color fixture',fixture.length===2&&fixture[0].colors.length===2&&sample.longest===8&&sample.matchingShoes===2,'Synthetic exact-match and deduplication check'],['Tie normalization fixture',normalize('BTPTB',true)==='BPB'&&normalize('BTPTB',false)==='BTPTB','Both tie settings checked']];
+ return {ok:checks.every(c=>c[1]),checks,revision:m.revision};
+}
+root.__SHARED_BEAD_HISTORY_CHECK__=Object.freeze({pool,check,normalize,indexLibrary,audit,verify,readOnly:true,predictionWeightsChanged:false});
+if(typeof document==='undefined')return;
+let key='',main=null,second=null;
+function put(host,id,r,ignore){if(!host||!r)return;let e=document.getElementById(id);if(!e){e=document.createElement('div');e.id=id;e.style.cssText='font-size:11px;line-height:1.45;margin:6px 0;padding:6px 8px;border-left:2px solid #8196a9;overflow-wrap:anywhere';host.appendChild(e)}const msg=r.length<3?'Waiting for 3 recorded results':r.longest<3?'No exact match of 3+ results':`Longest exact match: ${r.longest} results in ${r.matchingShoes} unique shoe(s) · Red ${r.red} / Black ${r.black}`;const t=`Bead Plate history check · ${msg} · ${r.unique} unique historical shoes across both colors · ${ignore?'ties ignored':'ties retained'} · ${r.excluded} possible current-shoe prefix(es) excluded. Historical verification only; no extra prediction vote.`;if(e.textContent!==t)e.textContent=t;deliveries.set(id,{id,name:host.querySelector('.analyzer-title,.road-predict-title,h2,h3,summary')?.textContent?.trim()||host.id||id.replace('beadHistoryCheck_',''),revision:memory?.revision,results:r.length,delivered:true})}
+function refresh(){try{const ignore=typeof v452IgnoreTies==='function'&&v452IgnoreTies();const rows=indexLibrary(state.redPatternLibrary,state.blackPatternLibrary,ignore).rows;deliveries.clear();const live=originalCurrentSequence();const api=root.__V597_SECOND_THREE_ROAD_TRANSLATION__;const b=api&&!api.enabled?clean(api.hands):'';const k=JSON.stringify([ignore,clean(live),b,rows]);if(k!==key){key=k;main=check(live,rows,ignore);second=b?check(b,rows,ignore):null}const hosts=new Set();for(const id of ids){const a=document.getElementById(id);if(!a)continue;const host=a.closest('.analyzer,.road-predict-panel,.v606-panel,.future-test,.v566-panel,.v579-panel')||a.parentElement;if(!host||hosts.has(host))continue;hosts.add(host);put(host,'beadHistoryCheck_'+id,main,ignore)}for(const host of document.querySelectorAll('.analyzer,.road-predict-panel')){const title=host.querySelector('.analyzer-title,.road-predict-title')?.textContent||'';if(!host.id||hosts.has(host)||host.id==='v597TranslationPanel'||!/\bAI\b|Best Estimate|ML Road Trainer|Main Future Road/i.test(title)||/simulation|replay|training lab|backtest|calibration|accuracy|master|research lab/i.test(title))continue;put(host,'beadHistoryCheck_'+host.id,main,ignore)}const host=document.getElementById('v597TranslationPanel');if(second)put(host,'beadHistoryCheck_road2',second,ignore);else document.getElementById('beadHistoryCheck_road2')?.remove();lastRun=new Date().toISOString();lastError=null}catch(e){lastError=String(e?.message||e);/* optional read-only evidence cannot interfere with engines */}}
+function boot(){refresh();setInterval(refresh,1000)}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})(typeof window==='undefined'?globalThis:window);
+</script>
+
+<section class="analyzer" id="libraryMemoryAudit" style="margin:16px 0; padding:12px; border:1px solid #64748b;border-radius:10px">
+ <details id="libraryMemoryDetails">
+ <summary style="cursor:pointer;font-weight:800;font-size:16px">Shared Library Memory &amp; Audit <span id="memoryAuditStatus" style="font-size:12px;font-weight:500">· Initializing</span></summary>
+ <p style="font-size:12px">Read-only memory of saved Red and Black shoes, shared by the existing Bead Plate history checks. Actual counts from the currently loaded library, not a fixed example. No prediction weights or accuracy records are changed.</p>
+ <div id="memoryAuditMetrics" style="font-size:13px;line-height:1.6"></div>
+ <div id="memoryAuditMatch" style="font-size:12px;margin:8px 0"></div>
+ <button id="memoryAuditVerify" type="button">Run memory verification</button>
+ <div id="memoryAuditTests" role="status" style="font-size:12px;line-height:1.6;margin:8px 0">Verification has not been run.</div>
+ <details><summary>AI panel memory delivery audit</summary><p style="font-size:12px">Shows where the shared historical check was actually delivered. Delivery is not proof that the AI's prediction engine consumed or used that evidence.</p><div id="memoryAuditDelivery" style="font-size:12px;line-height:1.5"></div></details>
+ <p style="font-size:12px">Predictive improvement: not established. Per-engine consumption and memory ON/OFF accuracy tests have not been implemented. Use independent, unseen shoes to evaluate predictive value.</p>
+ </details>
+</section>
+<script id="library-memory-audit">
+(()=>{'use strict';
+ const $=id=>document.getElementById(id);let lastTestRevision=null;
+ function write(id,txt){const e=$(id);if(e&&e.textContent!==txt)e.textContent=txt}
+ function lines(id,items){const e=$(id);if(!e)return;const text=items.join('\n');if(e.dataset.rendered===text)return;e.dataset.rendered=text;e.replaceChildren(...items.map(t=>{const d=document.createElement('div');d.textContent=t;return d}))}
+ function render(){try{const a=window.__SHARED_BEAD_HISTORY_CHECK__?.audit();if(!a){write('memoryAuditStatus','· Waiting for library');return}
+ const ok=a.validCount===a.rawCount&&!a.lastError&&!!a.lastRun;
+ write('memoryAuditStatus',`· ${a.exactCount} unique shoes · ${a.lastError?'Check error':ok?'Indexed':'Review records'}`);
+ if(!$('libraryMemoryDetails').open)return;
+ lines('memoryAuditMetrics',[`Coverage: ${a.validCount} / ${a.rawCount} saved records (${a.rawCount?(100*a.validCount/a.rawCount).toFixed(1)+'%':'no records'})`,`Red records: ${a.redCount} · Black records: ${a.blackCount}`,`Unique complete sequences: ${a.exactCount} · Exact duplicates consolidated: ${a.validCount-a.exactCount}`,`Unique recorded hands: ${a.hands} · Search index: ${a.normalizedCount} sequences (${a.ignore?'ties ignored':'ties retained'})`,`Memory revision ${a.revision} · Last rebuild: ${new Date(a.updated).toLocaleString()}`,`Last shared check: ${a.lastRun?new Date(a.lastRun).toLocaleTimeString():'not run'}${a.lastError?' · '+a.lastError:''}`]);
+ const r=a.match;write('memoryAuditMatch',r?`Historical verification: ${r.length} entered results · longest eligible exact match ${r.longest} · ${r.matchingShoes} distinct matching shoes · ${r.excluded} possible active-shoe prefixes excluded.`:'Historical verification pending.');
+ const list=a.deliveries.filter(d=>d.revision===a.revision&&document.getElementById(d.id)?.isConnected);lines('memoryAuditDelivery',list.length?list.map(d=>`${d.name}: check delivered · revision ${d.revision} · ${d.results} results · engine use unverified`):['No current panel deliveries observed.']);
+ if(lastTestRevision!==null&&lastTestRevision!==a.revision){write('memoryAuditTests','Library changed since verification. Run verification again.');lastTestRevision=null}
+ }catch(e){write('memoryAuditStatus','· Audit unavailable')}}
+ function test(){try{const t=window.__SHARED_BEAD_HISTORY_CHECK__?.verify();if(!t){write('memoryAuditTests','Memory not available yet.');return}lastTestRevision=t.revision??null;lines('memoryAuditTests',[t.ok?'Verification passed':'Verification needs review',...t.checks.map(c=>`${c[1]?'PASS':'FAIL'} — ${c[0]}: ${c[2]}`)])}catch(e){write('memoryAuditTests','Verification error: '+String(e?.message||e))}}
+ function boot(){$('memoryAuditVerify').addEventListener('click',test);$('libraryMemoryDetails').addEventListener('toggle',render);render();setInterval(render,1000)}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+</script>
+
 </body>
 </html>
 
