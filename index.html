@@ -1,3 +1,4 @@
+<!-- V626: moved the complete AI Streak Signals panel to the top, immediately below the top bar and above every AI panel; no prediction or scoring logic changed. -->
 <!-- V624: removed the V623 count-milestone research feature; preserved independent cross-AI hot-streak shadow comparison and unchanged native AIs, saved shoes, accuracy counters. -->
 <!-- V619 experimental pre-result P/B balance research: ties ALWAYS excluded in the balance feature. Scores: shared matcher, V609 side AIs, V600 pattern AI, V606 Eye/Small/Roach matcher and V596 auto translation, ML contextual features. Balance weighting is OFF by default after a poorer 20-shoe held-out Pattern Discovery audit. Original V618 picks preserved until opt-in. Other rule-only AIs see counts through shared signal API but their native picks are unchanged. -->
 <!-- V618: Cockroach panel promoted from research-only to independent LIVE automatic P/B translator with separate official accuracy ledger; Original Eye/Small and other AI logic unchanged. -->
@@ -823,6 +824,22 @@ body { padding-bottom: calc(240px + env(safe-area-inset-bottom)) !important; }
 <button class="util" id="fullscreenBtn" style="padding:8px 10px">Full screen</button>
 </div>
 
+<section aria-label="AI Streak Signals" id="v422StreakPanel">
+<div class="streak-title">AI Streak Signals V627 • Selected AI Order</div>
+<div class="streak-note">ALTERNATING = last six graded calls W-L-W-L-W-L or L-W-L-W-L-W. HOT = 3+ consecutive graded wins. The selected priority AIs are shown in the requested order. Deleted AIs and inactive panels are excluded. Counts are recorded on actual P/B results from picks locked before the hand; WAIT/ties never count as wins or losses. Historical results cannot establish next-hand odds.</div>
+<div class="streak-note" id="v491StreakCoverage">Checking available analyzers…</div>
+<div aria-live="polite" class="streak-note" id="v422Summary">Monitoring live AI calls; waiting for the next result.</div>
+<div id="v422StreakRows"></div>
+<div id="v623PeerArea" class="v623-peer">
+  <div class="v623-title">V624 • Cross-AI streak context</div>
+  <div class="v623-note">Experimental peer comparison only. Uses each AI’s PRE-RESULT calls, avoids duplicate votes from closely related AI families, and leaves all original picks and accuracy ledgers unchanged. Three wins alone do not prove a future edge.</div>
+  <label class="v623-toggle"><input type="checkbox" id="v623PeerEnabled" checked> Show peer-informed checks for all currently tracked AIs</label>
+  <div id="v623Summary" aria-live="polite">Waiting for current AI streak data…</div>
+  <details><summary>Show per-AI peer-informed comparisons</summary><div id="v623Rows"></div></details>
+</div>
+<button id="v422Reset" type="button">Reset Streak History Only</button>
+</section>
+
 <section class="analyzer" id="v452TieMode" style="border:2px solid #54b3a1;background:#101e20;margin:8px 0;padding:12px">
 <div class="analyzer-title" style="font-size:17px">V452 • Ignore Ties in Library Search</div>
 <label style="display:flex;align-items:center;gap:12px;margin-top:9px;font-size:15px;font-weight:800"><input id="v452TieToggle" style="width:24px;height:24px;accent-color:#31b98d" type="checkbox"/> Ignore ties (P/B-only search)</label>
@@ -839,21 +856,7 @@ body { padding-bottom: calc(240px + env(safe-area-inset-bottom)) !important; }
 <div id="v434WatchCaption">Recent-leader counters are taken from the same last-20 graded results as the individual AI rows. WAIT and ties are excluded; Undo reverses eligible grades.</div>
 <div id="v423TrustTable"></div>
 </section>
-<section aria-label="AI Streak Signals" id="v422StreakPanel">
-<div class="streak-title">AI Streak Signals V585 • All Current AIs</div>
-<div class="streak-note">ALTERNATING = last six graded calls W-L-W-L-W-L or L-W-L-W-L-W. HOT = 3+ consecutive graded wins. All currently visible next-hand P/B AIs are tracked, including paper-only copies labeled separately. Deleted AIs and inactive panels are excluded. Counts are recorded on actual P/B results from picks locked before the hand; WAIT/ties never count as wins or losses. Historical results cannot establish next-hand odds.</div>
-<div class="streak-note" id="v491StreakCoverage">Checking available analyzers…</div>
-<div aria-live="polite" class="streak-note" id="v422Summary">Monitoring live AI calls; waiting for the next result.</div>
-<div id="v422StreakRows"></div>
-<div id="v623PeerArea" class="v623-peer">
-  <div class="v623-title">V624 • Cross-AI streak context</div>
-  <div class="v623-note">Experimental peer comparison only. Uses each AI’s PRE-RESULT calls, avoids duplicate votes from closely related AI families, and leaves all original picks and accuracy ledgers unchanged. Three wins alone do not prove a future edge.</div>
-  <label class="v623-toggle"><input type="checkbox" id="v623PeerEnabled" checked> Show peer-informed checks for all currently tracked AIs</label>
-  <div id="v623Summary" aria-live="polite">Waiting for current AI streak data…</div>
-  <details><summary>Show per-AI peer-informed comparisons</summary><div id="v623Rows"></div></details>
-</div>
-<button id="v422Reset" type="button">Reset Streak History Only</button>
-</section>
+
 <section class="analyzer" id="cbrResearchPanel" aria-label="Casino Behavior Research AI">
 <div class="analyzer-title">Casino Behavior Research AI (CBR AI)</div>
 <div class="analyzer-sub">Casino + Library Hybrid · Automatic experimental forecast from current hand history · Separate accuracy and stage counts.</div>
@@ -21394,26 +21397,21 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
 })();
 </script>
 <script id="v422-streak-monitor">
-// V590: Visible predictors only; removed V572 experimental copies excluded; pre-result W/L only.
+// V627: User-selected priority roster in requested order; pre-result W/L only.
 (function(){'use strict';
  const $=id=>document.getElementById(id);
-  const displayModelName=name=>name==='3-Road 60/40 Derived Hybrid V582'?'3-Road 40/60 Derived Hybrid V582':name;
- // One entry per EXISTING predictor. Deleted panels, defunct test IDs, and the
- // counterexample-warning audit cannot create stale or phantom streak rows.
+  const displayModelName=name=>name==='3-Road 60/40 Derived Hybrid V582'?'3-Road 40/60 Derived Hybrid V582':name==='3-Road Pure Baccarat AI V579'?'3-Road Pure Baccarat AI':name;
+ // V627: The user-selected priority roster is intentional and ordered exactly:
+ // Sequence V2, ML Trainer, Pure 3-Road, Main Future Awareness, then the
+ // automatic Big Eye, Small Road, and Cockroach translators.
  const models=[
   ['Sequence AI V2','seqAiSide'],
-  ['Best Estimate','bestSide'],
-  ['Main Future Road','futureFinal'],
-  ['Derived Road AI','v358DerivedResult'],
-  ['3-Road Pure Baccarat AI V579','v579Pick'],
-  ['3-Road Translation AI','beadHistSide'],
-  ['Main Future Awareness','v277Action'],
   ['ML Trainer','mlv307Pick'],
+  ['3-Road Pure Baccarat AI V579','v579Pick'],
+  ['Main Future Awareness','v277Action'],
   ['Automatic Big Eye AI','v606EyePick'],
   ['Automatic Small Road AI','v606SmallPick'],
   ['Automatic Cockroach AI','v606RoachPick'],
-  ['Black Big Eye + Bead Signal V512','v512Pick'],
-  ['Big Eye Precision Reversal V513','v513Pick'],
  ];
  const research=new Set(); // No experimental V572 copies remain in the visible roster.
  // Only installed *and visibly active* next-pick displays may create rows,
@@ -21621,7 +21619,7 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
  function gradeCommittedResult(){scan()}
  $('v422Reset')?.addEventListener('click',reset);
  $('v406ResetAllAccuracy')?.addEventListener('click',reset);
- window.__V422_STREAK__={version:585,lockBeforeResult,gradeCommittedResult,
+ window.__V422_STREAK__={version:627,lockBeforeResult,gradeCommittedResult,
   get models(){return activeModels().map(x=>x[0])},reset,scan,
   peerSnapshot:()=>({
     sequence:seq(),
@@ -21633,7 +21631,7 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
       return {name,pick,winStreak,graded:last20.length,wins:w,losses:last20.length-w};
     })
   }),
-  inspect:()=>({version:585,models:activeModels().map(x=>x[0]),research:[...research],
+  inspect:()=>({version:627,models:activeModels().map(x=>x[0]),research:[...research],
     visible:[...document.querySelectorAll('#v422StreakRows .v422name')].map(x=>x.textContent),
     missing:[], // missing/removed names are no longer part of the active roster
     calls:Object.fromEntries(activeModels().map(([name])=>[name,journal[name].length])),
@@ -21705,32 +21703,7 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
 <!-- V466: removed standalone Main Future Road Test 3 V459 panel, polling timer and accuracy ledger. Core Main Future Test, Test 2 and Awareness V460 kept. -->
 
 <!-- Display-only relocation: Main Future Road Test 2 above Sequence AI V2; ML Trainer at bottom. -->
-<script id="v461-ml-above-sequence-layout">
-(function(){
-  'use strict';
-  function place(){
-    const seq=document.getElementById('sequenceAiPanel');
-    const ml=document.getElementById('mlRoadTrainerV155');
-    const t2=document.getElementById('v360MainFutureTest2');
-    if(!seq||!ml||!seq.parentNode)return false;
-    const host=seq.parentNode;
-    const cbrAnchor=document.getElementById("cbrResearchPanel")||seq;
-    if(t2 && (t2.parentNode!==host || t2.nextElementSibling!==cbrAnchor)) host.insertBefore(t2,cbrAnchor);
-    const bottom=document.getElementById('v610BottomPanels');
-    if(bottom && (ml.parentNode!==bottom || bottom.lastElementChild!==ml)) bottom.appendChild(ml);
-    return true;
-  }
-  function install(){
-    place();
-    [100,350,850,1700,3000,5000,8000].forEach(ms=>setTimeout(place,ms));
-    document.addEventListener('click',e=>{
-      if(e.target?.closest?.('#clearBtn,#mlBuild,#undoBtn,#instantLibraryLearnBtn,[data-result]'))setTimeout(place,260);
-    },false);
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
-  window.__V461_ML_LAYOUT__={place,logicChanged:false};
-})();
-</script>
+
 <!-- V469 Gemini HTTPS mobile backend with separate revocable proxy access token; V468 selector untouched. -->
 <!-- V465 Google Gemini optional independent experiment, with precommit next-hand accuracy and 5s abort. -->
 
@@ -21748,58 +21721,7 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
 
 
 <!-- V562: Bottom layout for active trust/streak/after-tie panels only; keep existing nodes and counters. -->
-<script id="v485-four-panel-bottom-layout">
-(function(){
-  'use strict';
-  const ids=['v423TrustPanel','v422StreakPanel','v451AfterTieAccuracy'];
-  const app=document.querySelector('.app');
-  if(!app)return;
-  let scheduled=false, moving=false;
-  function isAlreadyBottom(nodes){
-    if(!nodes.length)return true;
-    // V610: side-only AIs and Main Road 2 must remain below these audit panels.
-    const bottom=document.getElementById('v610BottomPanels');
-    let cursor=bottom?.parentElement===app ? bottom.previousElementSibling : app.lastElementChild;
-    for(let i=nodes.length-1;i>=0;i--){
-      if(nodes[i]!==cursor || nodes[i].parentElement!==app)return false;
-      cursor=cursor.previousElementSibling;
-    }
-    return true;
-  }
-  function place(){
-    scheduled=false;
-    if(moving)return;
-    const nodes=ids.map(id=>document.getElementById(id)).filter(Boolean);
-    if(isAlreadyBottom(nodes))return;
-    moving=true;
-    try{
-      const bottom=document.getElementById('v610BottomPanels');
-      for(const node of nodes){
-        if(bottom?.parentElement===app)app.insertBefore(node,bottom);
-        else app.appendChild(node);
-      }
-    }finally{moving=false;}
-  }
-  function queue(){
-    if(scheduled)return;
-    scheduled=true;
-    requestAnimationFrame(place);
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',queue,{once:true});
-  else queue();
-  window.addEventListener('load',queue,{once:true});
-  setTimeout(queue,250);setTimeout(queue,1000);
-  if(typeof MutationObserver!=='undefined'){
-    const observer=new MutationObserver(()=>{
-      if(moving)return;
-      const nodes=ids.map(id=>document.getElementById(id)).filter(Boolean);
-      if(!isAlreadyBottom(nodes))queue();
-    });
-    observer.observe(app,{childList:true,subtree:true});
-  }
-  window.__V485_FOUR_PANELS__={place,ids:ids.slice()};
-})();
-</script>
+
 <!-- V497: display-only library completeness and prediction-evidence diagnostics.
      This panel never votes, changes prediction thresholds, grades results, or edits saved shoes. -->
 <style id="v497-integrity-style">
@@ -25391,7 +25313,57 @@ function boot(){refresh();setInterval(refresh,1000)}if(document.readyState==='lo
 (function(){function clean(){['v566SideOnlyWrap','v566PlayerPanel','v566BankerPanel'].forEach(function(id){var n=document.getElementById(id);if(n)n.remove()});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',clean,{once:true});else clean();setTimeout(clean,500);setTimeout(clean,1800);})();
 </script>
+
+<!-- V629: Single authoritative layout controller. AI Streak stays below topbar; ML Trainer immediately follows it. -->
+<script id="v629-authoritative-top-layout">
+(function(){
+  'use strict';
+  if(window.__V629_TOP_LAYOUT__) return;
+  window.__V629_TOP_LAYOUT__ = true;
+  var app, observer, queued=false;
+  function place(){
+    queued=false;
+    app=app||document.querySelector('.app');
+    if(!app)return;
+    var topbar=app.querySelector(':scope > .topbar');
+    var streak=document.getElementById('v422StreakPanel');
+    var ml=document.getElementById('mlRoadTrainerV155');
+    if(!topbar||!streak)return;
+    // Keep the streak panel directly below the top bar.
+    if(streak.parentNode!==app || topbar.nextElementSibling!==streak){
+      app.insertBefore(streak,topbar.nextElementSibling);
+    }
+    // Keep the one existing ML panel directly below the streak panel.
+    if(ml && (ml.parentNode!==app || streak.nextElementSibling!==ml)){
+      app.insertBefore(ml,streak.nextElementSibling);
+    }
+  }
+  function queue(){
+    if(queued)return;
+    queued=true;
+    Promise.resolve().then(place);
+  }
+  function boot(){
+    app=document.querySelector('.app');
+    place();
+    if(app && window.MutationObserver){
+      observer=new MutationObserver(function(){queue()});
+      observer.observe(app,{childList:true,subtree:true});
+    }
+    // ML Trainer is created lazily; these bounded retries cover startup creation.
+    [100,300,700,1200,2000,3500,6000,9000].forEach(function(ms){setTimeout(place,ms)});
+    window.__V629_LAYOUT_API__={place:place,disconnect:function(){if(observer)observer.disconnect()}};
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});
+  else boot();
+})();
+</script>
+
 </body>
 </html>
 
 <!-- V515: Exact-only pattern V514 retained as conservative default. Experimental match expansion is optional; only Pattern AI changes. -->
+
+
+<!-- V628: Place the complete ML Trainer panel directly beneath AI Streak Signals; layout only. -->
+
