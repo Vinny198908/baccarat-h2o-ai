@@ -1,3 +1,4 @@
+<!-- V633: stop V610/V630 end-of-app MutationObserver ping-pong; keep legacy group before the five requested final panels. -->
 <!-- V630: stop competing V610 bottom mover from relocating ML Trainer; V629 remains sole owner of top order. Narrow V629 observer to direct app-child changes to prevent render-driven layout churn. -->
 <!-- V626: moved the complete AI Streak Signals panel to the top, immediately below the top bar and above every AI panel; no prediction or scoring logic changed. -->
 <!-- V624: removed the V623 count-milestone research feature; preserved independent cross-AI hot-streak shadow comparison and unchanged native AIs, saved shoes, accuracy counters. -->
@@ -24617,9 +24618,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const side=document.getElementById('v566SideOnlyWrap');
    if(!dest||!station)return;
    const app=document.querySelector('.app');
-   // Dashboard audit/streak panels may be dynamically reinserted. Keep the
-   // bottom group after every other direct child without altering their state.
-   if(app&&(dest.parentElement!==app||dest!==app.lastElementChild))app.appendChild(dest);
+   // V633: keep this legacy group immediately BEFORE the user's five-panel
+   // bottom block. Do not chase app.lastElementChild: V630 owns the final
+   // five panels, and competing end-of-app movers caused a MutationObserver loop.
+   const bottomStart=app?.querySelector(':scope > .road-predict-panel') ||
+     document.getElementById('v452TieMode') || document.getElementById('v423TrustPanel');
+   if(app && bottomStart && (dest.parentElement!==app || dest.nextElementSibling!==bottomStart)){
+     app.insertBefore(dest,bottomStart);
+   } else if(app && !bottomStart && (dest.parentElement!==app || dest!==app.lastElementChild)){
+     app.appendChild(dest);
+   }
    // Main Road 2 belongs in the bottom group. ML Trainer has a separate
    // authoritative top placement immediately beneath AI Streak Signals;
    // never move it here (the old bottom mover fought the top-layout controller).
@@ -25392,13 +25400,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function queue(){if(queued)return;queued=true;Promise.resolve().then(place)}
   function boot(){
     place();
-    const app=document.querySelector('.app');
-    if(app&&window.MutationObserver){
-      const observer=new MutationObserver(queue);
-      observer.observe(app,{childList:true});
-      window.__V630_BOTTOM_LAYOUT_OBSERVER__=observer;
-    }
-    // Recheck after late panel mounts and legacy bounded layout passes.
+    // No app MutationObserver here: V610 owns its legacy group position,
+    // while this controller owns only the five requested final panels.
+    // Bounded retries handle late panel mounts without layout-observer churn.
     [100,300,700,1200,2000,3500,6000,9000,14000].forEach(ms=>setTimeout(place,ms));
     window.__V630_BOTTOM_LAYOUT_API__={place};
   }
@@ -25433,13 +25437,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   function queue(){if(queued)return;queued=true;Promise.resolve().then(place)}
   function boot(){
     place();
-    const app=document.querySelector('.app');
-    if(app&&window.MutationObserver){
-      const observer=new MutationObserver(queue);
-      observer.observe(app,{childList:true});
-      window.__V632_AWARENESS_SEQUENCE_LAYOUT_OBSERVER__=observer;
-    }
-    [100,300,700,1200,2000,3500,6000,9000,14000].forEach(ms=>setTimeout(place,ms));
+    // No app MutationObserver: this is a fixed panel placement, not a live
+    // reordering controller. Bounded retries cover late panel creation.
+    [100,300,700,1200,2000,3500,6000,9000,14000,20000].forEach(ms=>setTimeout(place,ms));
     window.__V632_AWARENESS_SEQUENCE_LAYOUT_API__={place};
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});
