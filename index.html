@@ -23280,13 +23280,13 @@ function mount(){
   // V581 visibility fix: the old derivedIndependentFinal anchor is inside a
   // legacy .analyzer-sub element with display:none. Mount OUTSIDE the entire
   // derived road panel, directly under .app, so the new AI is always visible.
-  const nested=$('derivedIndependentFinal')||$('v358DerivedResultPanel')||$('seqV2AccuracyDisplayFix');
-  const anchor=nested?.closest('.road-predict-panel') ||
-    document.querySelector('.road-predict-panel') || document.querySelector('.app > .road-predict-panel');
-  if(!anchor||!anchor.parentNode)return false;
+  // Keep the Pure 3-Road AI with the top AI group. The separate Regular
+  // 3-Road research panel is intentionally moved to the bottom by V630.
+  const app=document.querySelector('.app');
+  const anchor=$('mlRoadTrainerV155')||$('v422StreakPanel');
+  if(!app||!anchor||!anchor.parentNode)return false;
   const old=$('v579RoadsOnlyPanel');
   if(old){
-    // Repair older V579/V580 mounts, even after dynamic DOM updates.
     if(old.parentElement!==anchor.parentElement || old.previousElementSibling!==anchor)
       anchor.insertAdjacentElement('afterend',old);
     return true;
@@ -25354,6 +25354,93 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     // ML Trainer is created lazily; these bounded retries cover startup creation.
     [100,300,700,1200,2000,3500,6000,9000].forEach(function(ms){setTimeout(place,ms)});
     window.__V629_LAYOUT_API__={place:place,disconnect:function(){if(observer)observer.disconnect()}};
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});
+  else boot();
+})();
+</script>
+
+<!-- V630: Exact user-requested bottom order. Layout only; prediction logic and accuracy ledgers unchanged. -->
+<script id="v630-authoritative-bottom-layout">
+(function(){
+  'use strict';
+  if(window.__V630_BOTTOM_LAYOUT__)return;
+  window.__V630_BOTTOM_LAYOUT__=true;
+  let queued=false;
+  function place(){
+    queued=false;
+    const app=document.querySelector('.app');
+    if(!app)return false;
+    const regular=app.querySelector('.road-predict-panel');
+    const v452=document.getElementById('v452TieMode');
+    const recent=document.getElementById('v423TrustPanel');
+    const cbr=document.getElementById('cbrResearchPanel');
+    const derived=document.getElementById('derivedIndependentFinal');
+    if(!regular||!v452||!recent||!cbr||!derived)return false;
+    // Separate Derived Road AI from inside the Regular 3-Road panel.
+    if(derived.parentNode!==app)app.appendChild(derived);
+    // Exact requested order, each as a direct child at the end of the app.
+    const ordered=[regular,v452,recent,cbr,derived];
+    const alreadyExact=ordered.every((n,i)=>n.parentNode===app&&n.nextElementSibling===(ordered[i+1]||null));
+    if(!alreadyExact)for(const node of ordered)app.appendChild(node);
+    window.__V630_BOTTOM_LAYOUT_STATE__={
+      order:ordered.map(n=>n.id||n.querySelector('.road-predict-title,.analyzer-title,.headline')?.textContent?.trim()||n.id),
+      exact:ordered.every((n,i)=>n.parentNode===app&&n.nextElementSibling===(ordered[i+1]||null))
+    };
+    return window.__V630_BOTTOM_LAYOUT_STATE__.exact;
+  }
+  function queue(){if(queued)return;queued=true;Promise.resolve().then(place)}
+  function boot(){
+    place();
+    const app=document.querySelector('.app');
+    if(app&&window.MutationObserver){
+      const observer=new MutationObserver(queue);
+      observer.observe(app,{childList:true});
+      window.__V630_BOTTOM_LAYOUT_OBSERVER__=observer;
+    }
+    // Recheck after late panel mounts and legacy bounded layout passes.
+    [100,300,700,1200,2000,3500,6000,9000,14000].forEach(ms=>setTimeout(place,ms));
+    window.__V630_BOTTOM_LAYOUT_API__={place};
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});
+  else boot();
+})();
+</script>
+
+
+<!-- V632: Place Main Future Awareness immediately above Sequence AI V2. Layout only; prediction engines and ledgers unchanged. -->
+<script id="v632-main-future-awareness-above-sequence">
+(function(){
+  'use strict';
+  if(window.__V632_AWARENESS_SEQUENCE_LAYOUT__)return;
+  window.__V632_AWARENESS_SEQUENCE_LAYOUT__=true;
+  let queued=false;
+  function place(){
+    queued=false;
+    const app=document.querySelector('.app');
+    const awareness=document.getElementById('v277MainFutureAwareness');
+    const sequence=document.getElementById('sequenceAiPanel');
+    if(!app||!awareness||!sequence)return false;
+    if(awareness.parentNode!==app || awareness.nextElementSibling!==sequence){
+      app.insertBefore(awareness,sequence);
+    }
+    window.__V632_AWARENESS_SEQUENCE_LAYOUT_STATE__={
+      order:['Main Future Awareness','Sequence AI V2'],
+      exact:awareness.parentNode===app && awareness.nextElementSibling===sequence
+    };
+    return window.__V632_AWARENESS_SEQUENCE_LAYOUT_STATE__.exact;
+  }
+  function queue(){if(queued)return;queued=true;Promise.resolve().then(place)}
+  function boot(){
+    place();
+    const app=document.querySelector('.app');
+    if(app&&window.MutationObserver){
+      const observer=new MutationObserver(queue);
+      observer.observe(app,{childList:true});
+      window.__V632_AWARENESS_SEQUENCE_LAYOUT_OBSERVER__=observer;
+    }
+    [100,300,700,1200,2000,3500,6000,9000,14000].forEach(ms=>setTimeout(place,ms));
+    window.__V632_AWARENESS_SEQUENCE_LAYOUT_API__={place};
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});
   else boot();
