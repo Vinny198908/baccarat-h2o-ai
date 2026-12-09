@@ -1,3 +1,4 @@
+<!-- V630: stop competing V610 bottom mover from relocating ML Trainer; V629 remains sole owner of top order. Narrow V629 observer to direct app-child changes to prevent render-driven layout churn. -->
 <!-- V626: moved the complete AI Streak Signals panel to the top, immediately below the top bar and above every AI panel; no prediction or scoring logic changed. -->
 <!-- V624: removed the V623 count-milestone research feature; preserved independent cross-AI hot-streak shadow comparison and unchanged native AIs, saved shoes, accuracy counters. -->
 <!-- V619 experimental pre-result P/B balance research: ties ALWAYS excluded in the balance feature. Scores: shared matcher, V609 side AIs, V600 pattern AI, V606 Eye/Small/Roach matcher and V596 auto translation, ML contextual features. Balance weighting is OFF by default after a poorer 20-shoe held-out Pattern Discovery audit. Original V618 picks preserved until opt-in. Other rule-only AIs see counts through shared signal API but their native picks are unchanged. -->
@@ -24619,12 +24620,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    // Dashboard audit/streak panels may be dynamically reinserted. Keep the
    // bottom group after every other direct child without altering their state.
    if(app&&(dest.parentElement!==app||dest!==app.lastElementChild))app.appendChild(dest);
-   // Main Road 2 remains above the ML panel; preserve both existing DOM nodes.
-   const ml=document.getElementById('mlRoadTrainerV155');
-   if(station.parentElement!==dest || (ml?.parentElement===dest ? station.nextElementSibling!==ml : station!==dest.lastElementChild)) {
-     if(ml?.parentElement===dest)dest.insertBefore(station,ml);else dest.appendChild(station);
-   }
-   if(ml&&(ml.parentElement!==dest||dest.lastElementChild!==ml))dest.appendChild(ml);
+   // Main Road 2 belongs in the bottom group. ML Trainer has a separate
+   // authoritative top placement immediately beneath AI Streak Signals;
+   // never move it here (the old bottom mover fought the top-layout controller).
+   if(station.parentElement!==dest || station!==dest.lastElementChild)dest.appendChild(station);
    // The side-only AIs are created by the original runtime. Move their wrapper
    // once they appear while retaining buttons, live locks, and saved ledgers.
    if(side&&(side.parentElement!==dest||side.nextElementSibling!==station))dest.insertBefore(side,station);
@@ -25347,8 +25346,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     app=document.querySelector('.app');
     place();
     if(app && window.MutationObserver){
+      // Watch only direct app-child moves. Subtree observation reacted to
+      // unrelated AI render updates and amplified legacy layout churn.
       observer=new MutationObserver(function(){queue()});
-      observer.observe(app,{childList:true,subtree:true});
+      observer.observe(app,{childList:true});
     }
     // ML Trainer is created lazily; these bounded retries cover startup creation.
     [100,300,700,1200,2000,3500,6000,9000].forEach(function(ms){setTimeout(place,ms)});
