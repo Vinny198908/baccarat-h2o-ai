@@ -875,8 +875,8 @@ body { padding-bottom: calc(240px + env(safe-area-inset-bottom)) !important; }
 </div>
 
 <section aria-label="AI Streak Signals" id="v422StreakPanel">
-<div class="streak-title">AI Streak Signals V627 • Selected AI Order</div>
-<div class="streak-note">ALTERNATING = last six graded calls W-L-W-L-W-L or L-W-L-W-L-W. HOT = 3+ consecutive graded wins. The selected priority AIs are shown in the requested order. Deleted AIs and inactive panels are excluded. Counts are recorded on actual P/B results from picks locked before the hand; WAIT/ties never count as wins or losses. Historical results cannot establish next-hand odds.</div>
+<div class="streak-title">AI Streak Signals V647 • Selected AI Order</div>
+<div class="streak-note">ALTERNATING = last six graded calls W-L-W-L-W-L or L-W-L-W-L-W. HOT = 3+ consecutive graded wins. The selected priority AIs are shown in the requested order. Deleted AIs and inactive panels are excluded. Counts are recorded on actual P/B results from picks locked before the hand; WAIT/ties never count as wins or losses. Patient Learning AI is a separate paper-test row, excluded from leader and peer signals. Historical results cannot establish next-hand odds.</div>
 <div class="streak-note" id="v491StreakCoverage">Checking available analyzers…</div>
 <div aria-live="polite" class="streak-note" id="v422Summary">Monitoring live AI calls; waiting for the next result.</div>
 <div id="v422StreakRows"></div>
@@ -997,6 +997,7 @@ E(&#x27;play&#x27;).onclick=()=&gt;{if(timer!==null){stop();return}E(&#x27;play&
 <section id="v606AutoTranslation" aria-label="Automatic road translation and Cockroach research">
  <div class="v606-head">AUTO ROAD TRANSLATION • LIVE MAIN ROAD</div>
  <p class="v606-intro">Enter normal PLAYER / BANKER / TIE hands once. The Big Eye, Small Road, and Cockroach panels automatically read their own red/blue road histories, search your selected saved-shoe library, and translate historical continuations into separate next-hand P/B signals. No manual derived mark entry or grading needed.</p>
+ <span id="v649PureRoadSlot" hidden aria-hidden="true"></span>
  <section id="v622SharedIntel" class="v606-panel" aria-label="Shared automatic road intelligence" style="margin:12px 0;border:1px solid #6385a7;background:#172b40">
   <div class="v606-title">🧠 SHARED AUTOMATIC ROAD INTELLIGENCE • V622</div>
   <div class="v606-sub">Shared cross-road confirmation. Original road forecasts remain the source of each side; this optional gate can hold calls when fewer than two roads agree.</div>
@@ -21469,6 +21470,7 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
  // automatic Big Eye, Small Road, and Cockroach translators.
  const ML_RAW='ML Trainer — RAW LEAN';
  const BEST='Best-Estimate Analyzer';
+ const PATIENT='Patient Learning AI';
  const models=[
   ['Sequence AI V2','seqAiSide'],
   [ML_RAW,'mlv307Raw'],
@@ -21478,8 +21480,9 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
   ['Automatic Small Road AI','v606SmallPick'],
   ['Automatic Cockroach AI','v606RoachPick'],
   [BEST,'bestSide'],
+  [PATIENT,'v644Status'],
  ];
- const research=new Set([ML_RAW]); // Raw ML is descriptive research, not a qualified peer or leader.
+ const research=new Set([ML_RAW,PATIENT]); // Raw ML is descriptive research, not a qualified peer or leader.
  // Only installed *and visibly active* next-pick displays may create rows,
  // influence leader scores, or lock a pre-result streak pick. A formerly
  // installed AI can leave behind accuracy data and a stale registry entry,
@@ -21496,7 +21499,7 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
  }
  function activeModels(){
    return models.filter(([name,id])=>visibleOutput(id)&&(
-     name!==ML_RAW||!!(window.__mlRoadTrainerV3||window.__mlRoadTrainerV2)
+     (name!==ML_RAW||!!(window.__mlRoadTrainerV3||window.__mlRoadTrainerV2)) && (name!==PATIENT||!!window.__V647_PATIENT_PAPER__)
    ));
  }
  // A missing live-pick node never counts as a call; after the UI mounts, it can
@@ -21509,7 +21512,7 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
  const jsonRead=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||'null')??fallback}catch(_){return fallback}};
  const STAGE_KEY='baccarat-all-ai-stage-v1';
  const stageRows=jsonRead(STAGE_KEY,{})||{};
- const stageEligible=name=>name!==ML_RAW&&!/^Automatic /.test(name)&&name!=='3-Road Translation AI'; // Native raw stage ledger remains separate.
+ const stageEligible=name=>name!==ML_RAW&&name!==PATIENT&&!/^Automatic /.test(name)&&name!=='3-Road Translation AI'; // Native raw stage ledger remains separate.
  for(const [name] of models)if(!Array.isArray(stageRows[name]))stageRows[name]=[];
  const stageHosts={'seqAiSide':'sequenceAiPanel','futureFinal':'mainRoadFutureTest','v358DerivedResult':'v358DerivedResultPanel','v566PlayerPick':'v566PlayerPanel','v566BankerPick':'v566BankerPanel'};
  function paintAllStages(){const api=window.__ALL_AI_STAGE_REPORT__;if(!api)return;for(const [name,id] of activeModels()){if(!stageEligible(name))continue;const node=$(id),host=$(stageHosts[id])||node?.closest('.analyzer, section')||node?.parentElement?.parentElement;if(host)api.render(host,'allStage-'+id,stageRows[name], 'Independent streak-monitor calls from this update onward; not the native accuracy ledger. Reset via the Streak Monitor or master accuracy reset.');}}
@@ -21539,6 +21542,10 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
    // Independently graded engines expose locked calls. Do not mistake a stale
    // displayed prediction for an official call after an Undo/new shoe.
    try {
+     if(name===PATIENT){
+       const p=window.__V647_PATIENT_PAPER__?.lockedSide?.();
+       return (p==='P'||p==='B')&&side($(id)?.textContent)===p?p:null;
+     }
      if(name===BEST){
        const p=window.__V323_BEST_PATTERN_ACCURACY__?.lockedBestSide?.();
        return (p==='P'||p==='B')&&side($(id)?.textContent)===p?p:null;
@@ -21591,7 +21598,7 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
      const a=latest(name),tail=a.slice(-6).join('');
      const alternating=tail==='WLWLWL'||tail==='LWLWLW';let wins=0;
      for(let j=a.length-1;j>=0&&a[j]==='W';j--)wins++;
-     if(alternating)alt++;if(wins>=3)hot++;
+     if(name!==PATIENT){if(alternating)alt++;if(wins>=3)hot++;}
      const row=document.createElement('div');row.className='v422row';
      if(research.has(name))row.dataset.category='research';
      const left=document.createElement('div');left.innerHTML='<div class="v422name"></div><div class="v422letters"></div><div class="v422sub"></div>';
@@ -21603,11 +21610,12 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
      if(research.has(name))desc+=' • RESEARCH ONLY (not leader eligible)';
      if(a.length===0)desc+=' • awaiting first locked P/B call';
      if(name===ML_RAW)desc+=' • raw lean only';
+     if(name===PATIENT)desc+=' • forward paper grades only; historical audit excluded';
      if(wins)desc+=' • '+wins+' consecutive W';
      left.querySelector('.v422sub').textContent=desc;
      const flags=document.createElement('div');flags.className='v422flags';
-     const flag=document.createElement('span');flag.className='v422flag'+(alternating?' alt':wins>=3?' hot':'');
-     flag.textContent=alternating?'6 ALTERNATING':wins>=3?wins+' WIN STREAK':'MONITORING';
+     const flag=document.createElement('span');flag.className='v422flag'+(name===PATIENT?'':alternating?' alt':wins>=3?' hot':'');
+     flag.textContent=name===PATIENT?'PAPER TEST':alternating?'6 ALTERNATING':wins>=3?wins+' WIN STREAK':'MONITORING';
      flags.appendChild(flag);row.append(left,flags);root.appendChild(row);
    }
    const coverage=$('v491StreakCoverage');if(coverage)coverage.textContent=`Tracking ${installed.length} visible prediction AIs (${installed.filter(x=>research.has(x[0])).length} labeled paper-only). Removed/hidden AIs are excluded.`;
@@ -21689,7 +21697,7 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
  function gradeCommittedResult(){scan()}
  $('v422Reset')?.addEventListener('click',reset);
  $('v406ResetAllAccuracy')?.addEventListener('click',reset);
- window.__V422_STREAK__={version:639,lockBeforeResult,gradeCommittedResult,
+ window.__V422_STREAK__={version:647,lockBeforeResult,gradeCommittedResult,
   get models(){return activeModels().map(x=>x[0])},reset,scan,
   peerSnapshot:()=>({
     sequence:seq(),
@@ -21701,7 +21709,7 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
       return {name,pick,winStreak,graded:last20.length,wins:w,losses:last20.length-w};
     })
   }),
-  inspect:()=>({version:639,models:activeModels().map(x=>x[0]),research:[...research],
+  inspect:()=>({version:647,models:activeModels().map(x=>x[0]),research:[...research],
     visible:[...document.querySelectorAll('#v422StreakRows .v422name')].map(x=>x.textContent),
     missing:[], // missing/removed names are no longer part of the active roster
     calls:Object.fromEntries(activeModels().map(([name])=>[name,journal[name].length])),
@@ -23349,10 +23357,9 @@ function mount(){
   // V581 visibility fix: the old derivedIndependentFinal anchor is inside a
   // legacy .analyzer-sub element with display:none. Mount OUTSIDE the entire
   // derived road panel, directly under .app, so the new AI is always visible.
-  // Keep the Pure 3-Road AI with the top AI group. The separate Regular
-  // 3-Road research panel is intentionally moved to the bottom by V630.
+  // V649: anchor Pure 3-Road AI at the former shared-road intelligence slot.
   const app=document.querySelector('.app');
-  const anchor=$('mlRoadTrainerV155')||$('v422StreakPanel');
+  const anchor=$('v649PureRoadSlot');
   if(!app||!anchor||!anchor.parentNode)return false;
   const old=$('v579RoadsOnlyPanel');
   if(old){
@@ -23361,16 +23368,16 @@ function mount(){
     return true;
   }
   const el=document.createElement('section');el.id='v579RoadsOnlyPanel';el.className='v579-panel';
-  el.innerHTML='<div class="v579-head">3-ROAD PURE BACCARAT AI • V581 (VISIBLE FIX)</div>'+
-    '<div class="v579-explain">Strictly Big Eye Boy + Small Road + Cockroach Road. Compares next Player/Banker hypothetical changes; no library, bead plate, ML or other AI votes. Makes a call on every distinguishable hand once all three roads have started.</div>'+
+  el.innerHTML='<div class="v579-head">3-ROAD PURE BACCARAT AI</div>'+
     '<div class="v579-pick" id="v579Pick">WAIT</div><div class="v579-grid">'+
     '<div><small>WINS</small><b id="v579Wins">0</b></div><div><small>LOSSES</small><b id="v579Losses">0</b></div><div><small>ACCURACY</small><b id="v579Accuracy">—</b></div></div>'+
+    '<details class="v648-pure-details"><summary>Show details</summary><div class="v579-explain">Strictly Big Eye Boy + Small Road + Cockroach Road. Compares next Player/Banker hypothetical changes; no library, bead plate, ML or other AI votes. Makes a call on every distinguishable hand once all three roads have started.</div>'+
     '<div class="v579-grid"><div><small>GRADED CALLS</small><b id="v579Count">0</b></div><div><small>THIS SHOE</small><b id="v579Shoe">0W–0L</b></div><div><small>WAIT / TIES</small><b id="v579Wait">0 / 0</b></div></div>'+
     '<div class="v579-detail" id="v579Status">Waiting for all three roads to form.</div>'+
     '<div class="v579-detail" id="v579RoadDetail">Big Eye • Small • Cockroach</div>'+
     '<div class="v579-detail" id="v579Last">Last graded hand: —</div>'+
-    '<button type="button" class="v579-reset" id="v579Reset">Reset 3-Road AI Accuracy</button>'+
-    '<div class="v579-foot">Road color RED/BLUE is not Banker/Player. Road-pattern scores are not calibrated win probabilities. Ties carry the pick forward without a win/loss. WAIT means the roads cannot distinguish outcomes, not an error. No gambling edge has been established.</div>';
+    '<div class="v579-foot">Road color RED/BLUE is not Banker/Player. Road-pattern scores are not calibrated win probabilities. Ties carry the pick forward without a win/loss. WAIT means the roads cannot distinguish outcomes, not an error. No gambling edge has been established.</div></details>'+
+    '<button type="button" class="v579-reset" id="v579Reset">Reset 3-Road AI Accuracy</button>';
   anchor.insertAdjacentElement('afterend',el);
   $('v579Reset')?.addEventListener('click',()=>{if(window.confirm('Reset ONLY the new V579 three-road AI accuracy? The current shoe and saved library are kept.'))reset()});
   return true;
@@ -24066,30 +24073,32 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </script>
 <style id="v606-auto-translation-style">
 #v606AutoTranslation{margin:10px 0 12px;color:#f0f4f9}
-#v606AutoTranslation .v606-head{font-size:15px;font-weight:900;letter-spacing:.35px;color:#b8d9ff;padding:4px 2px}
-#v606AutoTranslation .v606-intro,#v606AutoTranslation .v606-disclaimer{font-size:11px;line-height:1.5;color:#b0becd;margin:5px 2px 9px}
-#v606AutoTranslation .v606-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-#v606AutoTranslation .v606-panel{padding:12px;border-radius:13px;border:1px solid #567493;background:#17212e;min-width:0}
-#v606AutoTranslation .v606-title{font-size:14px;font-weight:900;letter-spacing:.2px}
-#v606AutoTranslation .v606-sub{font-size:11px;color:#aec5d7;margin:6px 0;line-height:1.4}
-#v606AutoTranslation .v606-marks{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-height:25px;margin:9px 0}
-#v606AutoTranslation .v606-dot{display:inline-block;width:15px;height:15px;flex:none;border-radius:50%;border:3px solid #ea5553;background:transparent}
-#v606AutoTranslation .v606-dot.blue{border-color:#6297ff}
-#v606AutoTranslation .v606-dot-placeholder{font-size:11px;color:#8ba0b7}
-#v606AutoTranslation .v606-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-#v606AutoTranslation .v606-stat{border:1px solid #35495e;background:#202e40;padding:8px 7px;border-radius:9px;min-width:0}
-#v606AutoTranslation .v606-stat span{display:block;color:#a7bed2;font-size:9px;font-weight:800;margin-bottom:3px}
-#v606AutoTranslation .v606-stat strong{display:block;font-size:18px;line-height:1.2;overflow-wrap:anywhere}
-#v606AutoTranslation .v606-stat small{display:block;font-size:11px;color:#d9e8f2}
-#v606AutoTranslation .v606-pick strong.player{color:#83a9ff}
-#v606AutoTranslation .v606-pick strong.banker{color:#ff8481}
-#v606AutoTranslation .v606-whatif{font-size:11px;color:#d2deeb;margin-top:9px;line-height:1.45}
-#v606AutoTranslation .v606-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
-#v606AutoTranslation .v606-controls label{flex:1;min-width:105px;font-size:10px;font-weight:750;color:#c6d6e9}
-#v606AutoTranslation select{display:block;width:100%;max-width:100%;margin-top:4px;padding:8px 4px;border:1px solid #7089a4;border-radius:7px;background:#26394c;color:white;font-size:12px}
-#v606AutoTranslation .v606-reason{font-size:11px;color:#b6c9db;line-height:1.4;min-height:30px;margin:9px 0}
-#v606AutoTranslation .v606-reset{background:#283c52;border:1px solid #6c859b;border-radius:8px;color:#e8eff9;font-size:11px;padding:8px 11px;cursor:pointer}
-@media(max-width:650px){#v606AutoTranslation .v606-panels{grid-template-columns:1fr}}
+:is(#v606AutoTranslation,#v622SharedIntel) .v606-head{font-size:15px;font-weight:900;letter-spacing:.35px;color:#b8d9ff;padding:4px 2px}
+:is(#v606AutoTranslation,#v622SharedIntel) .v606-intro,:is(#v606AutoTranslation,#v622SharedIntel) .v606-disclaimer{font-size:11px;line-height:1.5;color:#b0becd;margin:5px 2px 9px}
+:is(#v606AutoTranslation,#v622SharedIntel) .v606-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+:is(#v606AutoTranslation,#v622SharedIntel) .v606-panel{padding:12px;border-radius:13px;border:1px solid #567493;background:#17212e;min-width:0}
+:is(#v606AutoTranslation,#v622SharedIntel) .v606-title{font-size:14px;font-weight:900;letter-spacing:.2px}
+:is(#v606AutoTranslation,#v622SharedIntel) .v606-sub{font-size:11px;color:#aec5d7;margin:6px 0;line-height:1.4}
+:is(#v606AutoTranslation,#v622SharedIntel) .v606-marks{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-height:25px;margin:9px 0}
+:is(#v606AutoTranslation,#v622SharedIntel) .v606-dot{display:inline-block;width:15px;height:15px;flex:none;border-radius:50%;border:3px solid #ea5553;background:transparent}
+:is(#v606AutoTranslation,#v622SharedIntel) .v606-dot.blue{border-color:#6297ff}
+:is(#v606AutoTranslation,#v622SharedIntel) .v606-dot-placeholder{font-size:11px;color:#8ba0b7}
+:is(#v606AutoTranslation,#v622SharedIntel) .v606-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+:is(#v606AutoTranslation,#v622SharedIntel) .v606-stat{border:1px solid #35495e;background:#202e40;padding:8px 7px;border-radius:9px;min-width:0}
+:is(#v606AutoTranslation,#v622SharedIntel) .v606-stat span{display:block;color:#a7bed2;font-size:9px;font-weight:800;margin-bottom:3px}
+:is(#v606AutoTranslation,#v622SharedIntel) .v606-stat strong{display:block;font-size:18px;line-height:1.2;overflow-wrap:anywhere}
+:is(#v606AutoTranslation,#v622SharedIntel) .v606-stat small{display:block;font-size:11px;color:#d9e8f2}
+:is(#v606AutoTranslation,#v622SharedIntel) .v606-pick strong.player{color:#83a9ff}
+:is(#v606AutoTranslation,#v622SharedIntel) .v606-pick strong.banker{color:#ff8481}
+:is(#v606AutoTranslation,#v622SharedIntel) .v606-whatif{font-size:11px;color:#d2deeb;margin-top:9px;line-height:1.45}
+:is(#v606AutoTranslation,#v622SharedIntel) .v606-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+:is(#v606AutoTranslation,#v622SharedIntel) .v606-controls label{flex:1;min-width:105px;font-size:10px;font-weight:750;color:#c6d6e9}
+:is(#v606AutoTranslation,#v622SharedIntel) select{display:block;width:100%;max-width:100%;margin-top:4px;padding:8px 4px;border:1px solid #7089a4;border-radius:7px;background:#26394c;color:white;font-size:12px}
+:is(#v606AutoTranslation,#v622SharedIntel) .v606-reason{font-size:11px;color:#b6c9db;line-height:1.4;min-height:30px;margin:9px 0}
+:is(#v606AutoTranslation,#v622SharedIntel) .v606-reset{background:#283c52;border:1px solid #6c859b;border-radius:8px;color:#e8eff9;font-size:11px;padding:8px 11px;cursor:pointer}
+@media(max-width:650px){:is(#v606AutoTranslation,#v622SharedIntel) .v606-panels{grid-template-columns:1fr}}
+
+#v622SharedIntel.v606-panel{box-sizing:border-box;max-width:1176px;width:calc(100% - 16px);margin:8px auto 18px!important;padding:12px;border-radius:13px;min-width:0;color:#f0f4f9;}
 </style>
 
 <script id="v606-auto-translation-runtime">
@@ -25416,8 +25425,29 @@ function researchCore(){
   function audit(shoes,ignore){const trainSet=shoes.filter(x=>hash(x.k)%4!==0),test=shoes.filter(x=>hash(x.k)%4===0),idx=train(trainSet,ignore);let wins=0,loss=0,wait=0,net=0,base=0,eligible=0;const stages=Array.from({length:4},()=>({w:0,l:0,wait:0}));for(const sh of test){for(let i=1;i<sh.s.length;i++){const pre=sh.s.slice(0,i),actual=sh.s[i],n=pb(pre).length;if(n<10||actual==='T')continue;eligible++;const st=stages[n<20?0:n<45?1:n<60?2:3],pick=choose(evidence(idx,pre,ignore,new Set()));if(!pick){wait++;st.wait++;continue}const w=pick===actual;if(w){wins++;st.w++}else{loss++;st.l++}net+=w?(pick==='B'?.95:1):-1;base+=actual==='B'?.95:-1;}}return {idx,report:{shoes:shoes.length,train:trainSet.length,test:test.length,patterns:idx.size,wins,loss,wait,eligible,net,base,stages},trainSet}}
   return {pb,hash,roads,features,norm,train,evidence,choose,audit};
 }
-function workerMain(){const core=researchCore();let model=null,ignore=false;self.onmessage=e=>{const m=e.data;try{if(m.type==='train'){ignore=m.ignore;const shoes=core.norm(m.shoes,ignore);model=core.audit(shoes,ignore);self.postMessage({type:'report',id:m.id,report:model.report});}else if(m.type==='inspect'&&model){const s=ignore?core.pb(m.s):m.s,k=core.pb(s),ex=new Set(model.trainSet.filter(x=>k.length>=10&&x.k.startsWith(k)).map(x=>x.k));const v=core.evidence(model.idx,s,ignore,ex);self.postMessage({type:'inspect',id:m.id,s:m.s,counts:v.map(x=>({family:x.family,n:x.n})),excluded:ex.size});}}catch(err){self.postMessage({type:'error',id:m.id,message:String(err.message||err)})}}}
-function boot(){if(document.getElementById('v644PatientResearch'))return;const panel=document.createElement('section');panel.id='v644PatientResearch';panel.className='analyzer';panel.innerHTML=`<div class="analyzer-title">Patient Learning AI • V644</div><div class="analyzer-sub">Independent pattern research · selective paper replay only. No live betting signal. No changes to existing AI engines.</div><div class="analyzer-grid"><div class="analyzer-card"><span>STATUS</span><strong id="v644Status">WAIT</strong></div><div class="analyzer-card"><span>UNIQUE SHOES</span><strong id="v644Shoes">—</strong></div><div class="analyzer-card"><span>HELD-OUT W/L</span><strong id="v644WL">—</strong></div><div class="analyzer-card"><span>PAPER CALLS / WAITS</span><strong id="v644Calls">—</strong></div></div><p id="v644Note" class="analyzer-sub" role="status">Waiting for saved library.</p><p id="v644Live" class="analyzer-sub">No live context read yet.</p><details><summary>Learning evidence &amp; shoe-stage audit</summary><p id="v644Report" class="analyzer-sub">No audit completed.</p><p class="analyzer-sub">Reads both shoe colors; exact P/B duplicate histories are grouped. Uses Main Road sequences, Bead Plate, Big Eye, Small Road, Cockroach Road, rhythm and cumulative B/P context. Related road features are not independent proof. One vote per distinct training shoe per feature. Fixed selective rules, minimum 10 P/B results, whole-shoe held-out replay; no lookahead into the test shoe. Ties are never graded as P/B wins or losses; the global Ignore Ties setting is respected.</p><p class="analyzer-sub">Refreshes while this page is visible and rechecks saved data when reopened. Cannot keep learning while the browser is closed or suspended. No camera changes, no auto-save of shoes, no stake recommendations.</p></details><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="tiny-btn" id="v644Refresh">Relearn / audit</button><button type="button" class="tiny-btn" id="v644Pause">Pause learning</button></div>`;document.body.appendChild(panel);const $=id=>document.getElementById(id),set=(id,t)=>{$(id).textContent=t};let w=null,signature='',lastLive=null,id=0,ready=false,paused=false,timer=null,started=0;const core=researchCore();function stop(){id++;if(w)w.terminate();w=null;ready=false;clearTimeout(timer);timer=null}function fail(message){stop();signature='';set('v644Status','WAIT');set('v644Note',message)}function read(){if(typeof state==='undefined'||!Array.isArray(state.redPatternLibrary)||!Array.isArray(state.blackPatternLibrary))return null;const shoes=[];for(const [color,list] of [['red',state.redPatternLibrary],['black',state.blackPatternLibrary]])for(const x of list){const s=typeof x==='string'?x:x?.sequence;if(typeof s==='string'&&/^[BPT]+$/i.test(s))shoes.push({color,s:s.toUpperCase()})}return {shoes,ignore:typeof v452IgnoreTies==='function'&&v452IgnoreTies(),s:(state.hands||[]).map(x=>x.r).filter(x=>/^[BPT]$/.test(x)).join('')}}function launch(data,stamp){stop();signature=stamp;lastLive=null;started=Date.now();set('v644Status','Learning');set('v644Note','Reading saved shoes and running a selective whole-shoe holdout audit…');set('v644WL','—');set('v644Calls','—');set('v644Report','Audit in progress.');set('v644Live','Waiting for refreshed model.');try{const url=URL.createObjectURL(new Blob([researchCore.toString()+'\n('+workerMain.toString()+')()'],{type:'text/javascript'}));try{w=new Worker(url)}finally{URL.revokeObjectURL(url)}const token=++id;w.onmessage=e=>{const m=e.data;if(m.id!==id||token!==id||paused)return;if(m.type==='error')return fail('Research stopped: '+m.message);if(m.type==='report'){ready=true;const r=m.report,n=r.wins+r.loss;set('v644Status','WAIT / research');set('v644Shoes',r.shoes);set('v644WL',r.wins+'W / '+r.loss+'L');set('v644Calls',n+' / '+r.wait);set('v644Note',r.train+' training shoes · '+r.test+' held-out shoes · '+r.patterns+' feature patterns. '+(n?'Paper coverage '+(100*n/Math.max(1,r.eligible)).toFixed(1)+'%.':'No qualified paper calls.')+' No profitable edge established.');set('v644Report','Held-out accuracy '+(n?(100*r.wins/n).toFixed(1)+'%':'—')+'; simulated flat-unit net '+r.net.toFixed(2)+' vs always Banker on the same called hands '+r.base.toFixed(2)+'. Standard 5% Banker commission assumed. By prior P/B count: '+r.stages.map((s,i)=>['10–19','20–44','45–59','60+'][i]+': '+s.w+'W/'+s.l+'L/'+s.wait+' WAIT').join(' · '));lastLive=null;}else if(m.type==='inspect'){if(m.s!==lastLive)return;set('v644Live',m.s.length+' dealt results · '+(m.counts.length?m.counts.map(x=>x.family+': '+x.n+' distinct shoes').join(' · '):'Needs at least 10 P/B results')+' · '+m.excluded+' possible current-shoe copies excluded. Pattern support only, not odds.')}};w.onerror=()=>{if(token===id)fail('Worker unavailable. Reopen hosted software or retry; existing AIs are unaffected.')};w.postMessage({type:'train',id:token,shoes:data.shoes,ignore:data.ignore})}catch(e){fail('Unable to start research: '+e.message)}}function tick(force=false){if(paused||document.hidden||window.__FULL_LIBRARY_SIMULATION_ACTIVE__===true)return;try{const data=read();if(!data)return;if(!data.shoes.length){if(w)stop();signature='';set('v644Status','WAIT');set('v644Note','No saved shoes available.');set('v644Shoes','0');set('v644WL','—');set('v644Calls','—');set('v644Report','No audit available.');set('v644Live','No saved history.');return;}const stamp=JSON.stringify([data.ignore,data.shoes]);if(force||stamp!==signature){launch(data,stamp);return}if(w&&!ready&&Date.now()-started>120000){fail('Research timed out; retry manually.');return}if(ready&&w&&data.s!==lastLive){lastLive=data.s;w.postMessage({type:'inspect',id,s:data.s})}}catch(e){fail('Read-only research paused: '+e.message)}}function cycle(){tick();timer=setTimeout(cycle,10000)}$('v644Refresh').onclick=()=>{if(!paused){clearTimeout(timer);tick(true);timer=setTimeout(cycle,10000)}};$('v644Pause').onclick=()=>{paused=!paused;if(paused){stop();signature='';set('v644Status','Paused');set('v644Note','Learning paused.');$('v644Pause').textContent='Resume learning';$('v644Refresh').disabled=true}else{$('v644Pause').textContent='Pause learning';$('v644Refresh').disabled=false;cycle()}};document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();signature='';set('v644Status','WAIT');set('v644Note','Page inactive; audit restarts when visible.')}else if(!paused){clearTimeout(timer);cycle()}});window.addEventListener('pagehide',stop);cycle()}
+function workerMain(){const core=researchCore();let model=null,ignore=false;self.onmessage=e=>{const m=e.data;try{if(m.type==='train'){ignore=m.ignore;const shoes=core.norm(m.shoes,ignore);model=core.audit(shoes,ignore);self.postMessage({type:'report',id:m.id,report:model.report});}else if(m.type==='inspect'&&model){const s=ignore?core.pb(m.s):m.s,k=core.pb(s),ex=new Set(model.trainSet.filter(x=>k.length>=10&&x.k.startsWith(k)).map(x=>x.k));const v=core.evidence(model.idx,s,ignore,ex);self.postMessage({type:'inspect',id:m.id,s:m.s,counts:v.map(x=>({family:x.family,n:x.n})),excluded:ex.size,paper:core.choose(v),key:m.key});}}catch(err){self.postMessage({type:'error',id:m.id,message:String(err.message||err)})}}}
+function forwardTracker(){
+  let prior=null,pending=null,records=[],currentKey=null;
+  const snapshot=()=>({pending,records:records.slice(),w:records.filter(x=>x.result==='W').length,l:records.filter(x=>x.result==='L').length,t:records.filter(x=>x.result==='T').length});
+  function clear(){pending=null;}
+  function reset(){prior=null;pending=null;records=[];currentKey=null;}
+  function observe(d){
+    const key=d.key;
+    if(prior&&key===currentKey)return false;
+    if(prior){
+      const append=d.ids.length>prior.ids.length&&prior.ids.every((x,i)=>x===d.ids[i]);
+      if(append&&pending&&pending.key===currentKey){const actual=d.s[prior.ids.length];if(/^[BPT]$/.test(actual||''))records.push({hand:prior.ids.length+1,pb:prior.s.replace(/T/g,'').length,pick:pending.pick,actual,result:actual==='T'?'T':actual===pending.pick?'W':'L'});}
+      else if(!append){records=[];}
+    }
+    pending=null;prior={ids:d.ids.slice(),s:d.s};currentKey=key;return true;
+  }
+  function publish(d,pick){if(d.key!==currentKey||!['B','P'].includes(pick)||pending)return false;pending={key:d.key,pick,hand:d.ids.length+1};return true;}
+  return {observe,publish,clear,reset,snapshot};
+}
+function boot(){if(document.getElementById('v644PatientResearch'))return;const panel=document.createElement('section');panel.id='v644PatientResearch';panel.className='analyzer';panel.innerHTML=`<div class="analyzer-title">Patient Learning AI • V647</div><div class="analyzer-sub">Independent research · experimental paper forecasts, not betting advice. No profitable edge established. Historical and forward-test counts are separate.</div><div class="analyzer-grid"><div class="analyzer-card"><span>PAPER FORECAST</span><strong id="v644Status" aria-live="polite">WAIT</strong></div><div class="analyzer-card"><span>UNIQUE SHOES</span><strong id="v644Shoes">—</strong></div><div class="analyzer-card"><span>HELD-OUT W/L</span><strong id="v644WL">—</strong></div><div class="analyzer-card"><span>HELD-OUT CALLS / WAITS</span><strong id="v644Calls">—</strong></div><div class="analyzer-card"><span>CURRENT SHOE PAPER W/L</span><strong id="v646Forward">0W / 0L</strong></div><div class="analyzer-card"><span>FORWARD ACCURACY / TIES</span><strong id="v646Accuracy">— / 0T</strong></div></div><p id="v646Pending" class="analyzer-sub" role="status">No paper forecast recorded.</p><p id="v646Stages" class="analyzer-sub">Current shoe stage counts: —</p><p id="v644Note" class="analyzer-sub" role="status">Waiting for saved library.</p><p id="v644Live" class="analyzer-sub">No live context read yet.</p><details><summary>Learning evidence &amp; shoe-stage audit</summary><p id="v644Report" class="analyzer-sub">No audit completed.</p><p class="analyzer-sub">Reads both shoe colors; exact P/B duplicate histories are grouped. Uses Main Road sequences, Bead Plate, Big Eye, Small Road, Cockroach Road, rhythm and cumulative B/P context. Related road features are not independent proof. One vote per distinct training shoe per feature. Fixed selective rules, minimum 10 P/B results, whole-shoe held-out replay; no lookahead into the test shoe. Ties void a pending paper forecast and are never graded as P/B wins or losses; the global Ignore Ties setting is respected. Forward counts only include forecasts displayed before the next result was entered. Counts restart when a shoe is reset or corrected, or the page reloads.</p><p class="analyzer-sub">Refreshes while this page is visible and rechecks saved data when reopened. Cannot keep learning while the browser is closed or suspended. No camera changes, no auto-save of shoes, no stake recommendations.</p></details><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="tiny-btn" id="v644Refresh">Relearn / audit</button><button type="button" class="tiny-btn" id="v644Pause">Pause learning</button><button type="button" class="tiny-btn" id="v646Reset">Reset paper counts</button></div>`;document.body.appendChild(panel);const $=id=>document.getElementById(id),set=(id,t)=>{$(id).textContent=t};let w=null,signature='',lastLive=null,id=0,ready=false,paused=false,timer=null,started=0;const core=researchCore(),tracker=forwardTracker();let lastKey=null,wasSim=false;
+window.__V647_PATIENT_PAPER__={lockedSide(){try{if(paused||document.hidden||window.__FULL_LIBRARY_SIMULATION_ACTIVE__===true)return null;const d=read(),p=tracker.snapshot().pending;return d&&p&&p.key===d.key&&p.hand===d.ids.length+1?p.pick:null;}catch(_){return null;}}};
+function displayForward(){const r=tracker.snapshot(),n=r.w+r.l;set('v646Forward',r.w+'W / '+r.l+'L');set('v646Accuracy',(n?(100*r.w/n).toFixed(1)+'%':'—')+' / '+r.t+'T');const last=r.records.at(-1);set('v646Pending',r.pending?'Recorded before hand '+r.pending.hand+' · paper only.':last?'Last recorded hand '+last.hand+': '+(last.result==='T'?'tie / void':last.result==='W'?'correct':'incorrect')+'.':'No paper forecast recorded.');const labels=['10–19','20–44','45–59','60+'],st=[{w:0,l:0},{w:0,l:0},{w:0,l:0},{w:0,l:0}];for(const x of r.records){if(x.result==='T')continue;const a=st[x.pb<20?0:x.pb<45?1:x.pb<60?2:3];a[x.result==='W'?'w':'l']++;}set('v646Stages','Current shoe stage counts: '+st.map((x,i)=>labels[i]+': '+x.w+'W/'+x.l+'L').join(' · '));}
+function stop(){tracker.clear();displayForward();lastKey=null;id++;if(w)w.terminate();w=null;ready=false;clearTimeout(timer);timer=null}function fail(message){stop();signature='';set('v644Status','WAIT');set('v644Note',message)}function read(){if(typeof state==='undefined'||!Array.isArray(state.redPatternLibrary)||!Array.isArray(state.blackPatternLibrary))return null;const shoes=[];for(const [color,list] of [['red',state.redPatternLibrary],['black',state.blackPatternLibrary]])for(const x of list){const s=typeof x==='string'?x:x?.sequence;if(typeof s==='string'&&/^[BPT]+$/i.test(s))shoes.push({color,s:s.toUpperCase()})}const hands=(state.hands||[]).filter(x=>/^[BPT]$/.test(x.r)),s=hands.map(x=>x.r).join(''),ids=hands.map(x=>JSON.stringify([x.r,x.ts??null]));return {shoes,ignore:typeof v452IgnoreTies==='function'&&v452IgnoreTies(),s,ids,key:JSON.stringify(ids)}}function launch(data,stamp){stop();signature=stamp;lastLive=null;started=Date.now();set('v644Status','Learning');set('v644Note','Reading saved shoes and running a selective whole-shoe holdout audit…');set('v644WL','—');set('v644Calls','—');set('v644Report','Audit in progress.');set('v644Live','Waiting for refreshed model.');try{const url=URL.createObjectURL(new Blob([researchCore.toString()+'\n('+workerMain.toString()+')()'],{type:'text/javascript'}));try{w=new Worker(url)}finally{URL.revokeObjectURL(url)}const token=++id;w.onmessage=e=>{const m=e.data;if(m.id!==id||token!==id||paused)return;if(m.type==='error')return fail('Research stopped: '+m.message);if(m.type==='report'){ready=true;const r=m.report,n=r.wins+r.loss;set('v644Status','WAIT / checking');set('v644Shoes',r.shoes);set('v644WL',r.wins+'W / '+r.loss+'L');set('v644Calls',n+' / '+r.wait);set('v644Note',r.train+' training shoes · '+r.test+' held-out shoes · '+r.patterns+' feature patterns. '+(n?'Paper coverage '+(100*n/Math.max(1,r.eligible)).toFixed(1)+'%.':'No qualified paper calls.')+' No profitable edge established.');set('v644Report','Held-out accuracy '+(n?(100*r.wins/n).toFixed(1)+'%':'—')+'; simulated flat-unit net '+r.net.toFixed(2)+' vs always Banker on the same called hands '+r.base.toFixed(2)+'. Standard 5% Banker commission assumed. By prior P/B count: '+r.stages.map((s,i)=>['10–19','20–44','45–59','60+'][i]+': '+s.w+'W/'+s.l+'L/'+s.wait+' WAIT').join(' · '));lastLive=null;lastKey=null;tick();}else if(m.type==='inspect'){const d=read();if(!d||document.hidden||window.__FULL_LIBRARY_SIMULATION_ACTIVE__===true||m.s!==d.s||m.key!==d.key||m.key!==lastKey)return;tracker.observe(d);if(m.paper)tracker.publish(d,m.paper);set('v644Status',m.paper?(m.paper==='B'?'BANKER':'PLAYER')+' / paper':'WAIT / no qualified pattern');displayForward();set('v644Live',m.s.length+' dealt results · '+(m.counts.length?m.counts.map(x=>x.family+': '+x.n+' distinct shoes').join(' · '):'Needs at least 10 P/B results')+' · '+m.excluded+' possible current-shoe copies excluded. Pattern support only, not odds.')}};w.onerror=()=>{if(token===id)fail('Worker unavailable. Reopen hosted software or retry; existing AIs are unaffected.')};w.postMessage({type:'train',id:token,shoes:data.shoes,ignore:data.ignore})}catch(e){fail('Unable to start research: '+e.message)}}function tick(force=false){if(paused||document.hidden)return;if(window.__FULL_LIBRARY_SIMULATION_ACTIVE__===true){if(!wasSim){tracker.clear();lastKey=null;displayForward();set('v644Status','WAIT / simulation');}wasSim=true;return;}try{const data=read();if(!data)return;if(wasSim){wasSim=false;tracker.clear();lastKey=null;}if(tracker.observe(data)){set('v644Status',ready?'WAIT / checking':'WAIT / learning');displayForward();}if(!data.shoes.length){if(w)stop();signature='';set('v644Status','WAIT');set('v644Note','No saved shoes available.');set('v644Shoes','0');set('v644WL','—');set('v644Calls','—');set('v644Report','No audit available.');set('v644Live','No saved history.');return;}const stamp=JSON.stringify([data.ignore,data.shoes]);if(force||stamp!==signature){launch(data,stamp);return}if(w&&!ready&&Date.now()-started>120000){fail('Research timed out; retry manually.');return}if(ready&&w&&data.key!==lastKey){lastLive=data.s;lastKey=data.key;w.postMessage({type:'inspect',id,s:data.s,key:data.key})}}catch(e){fail('Read-only research paused: '+e.message)}}function cycle(){tick();timer=setTimeout(cycle,350)}$('v646Reset').onclick=()=>{tracker.reset();lastKey=null;displayForward();set('v644Status','WAIT / checking');tick();};$('v644Refresh').onclick=()=>{if(!paused){clearTimeout(timer);tick(true);timer=setTimeout(cycle,350)}};$('v644Pause').onclick=()=>{paused=!paused;if(paused){stop();signature='';set('v644Status','Paused');set('v644Note','Learning paused.');$('v644Pause').textContent='Resume learning';$('v644Refresh').disabled=true}else{$('v644Pause').textContent='Pause learning';$('v644Refresh').disabled=false;cycle()}};document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();signature='';set('v644Status','WAIT');set('v644Note','Page inactive; audit restarts when visible.')}else if(!paused){clearTimeout(timer);cycle()}});window.addEventListener('pagehide',stop);cycle()}
 if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot()}else if(typeof module!=='undefined')module.exports=researchCore;
 })();
 </script>
@@ -25446,6 +25476,37 @@ function boot(){
     if(!panel||!button)continue;
     button.addEventListener('click',function(){const expanded=panel.classList.toggle('v645-expanded');button.setAttribute('aria-expanded',String(expanded));button.textContent=expanded?'Hide Details':'Show Details';});
   }
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+</script>
+<!-- V648: compact pure three-road panel; layout only. -->
+<style id="v648-pure-road-compact">
+#v579RoadsOnlyPanel {padding:8px!important;margin:8px 0!important;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:5px;align-items:center;}
+#v579RoadsOnlyPanel > .v579-head {grid-column:1/-1;font-size:13px;line-height:1.3;margin:0;}
+#v579RoadsOnlyPanel > .v579-pick {font-size:18px;line-height:1.2;padding:9px 3px;margin:0;overflow-wrap:anywhere;}
+#v579RoadsOnlyPanel > .v579-grid {margin:0;gap:3px;min-width:0;}
+#v579RoadsOnlyPanel > .v579-grid > div {padding:5px 2px;min-width:0;}
+#v579RoadsOnlyPanel > .v579-grid small {font-size:9px;line-height:1.3;}
+#v579RoadsOnlyPanel > .v579-grid b {font-size:16px;line-height:1.2;}
+#v579RoadsOnlyPanel > .v648-pure-details {grid-column:1/-1;min-width:0;}
+#v579RoadsOnlyPanel > .v648-pure-details > summary {font-size:11px;font-weight:700;cursor:pointer;padding:6px 2px;}
+#v579RoadsOnlyPanel > .v579-reset {grid-column:1/-1;margin:0;padding:6px;font-size:11px;min-height:34px;}
+#v579RoadsOnlyPanel .v648-pure-details > .v579-explain {margin-top:5px;}
+@media(max-width:350px){#v579RoadsOnlyPanel > .v579-pick {font-size:15px;}#v579RoadsOnlyPanel > .v579-grid b {font-size:14px;}}
+</style>
+<!-- V649: shared intelligence moved to bottom; controls and engines retained. -->
+<script id="v649-shared-intel-bottom">
+(function(){'use strict';
+function boot(){
+  const panel=document.getElementById('v622SharedIntel');
+  if(!panel)return;
+  function pin(){
+    if(panel.parentElement!==document.body || panel!==document.body.lastElementChild){document.body.appendChild(panel);}
+  }
+  pin();
+  const observer=new MutationObserver(pin);
+  observer.observe(document.body,{childList:true});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
