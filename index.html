@@ -1,3 +1,4 @@
+<!-- V652: previous-hand activity indicator; historical pre-result call tracking only. -->
 <!-- V641: Independent Derived Road AI panel hidden; all existing engines and ledgers preserved. -->
 <!-- V640: Regular 3-Road AI removed from visible UI only. All engines, saved data, existing controls and streak roster retained. -->
 <!-- V639: Add original-rules Best-Estimate Analyzer to AI Streak Signals; use the fresh native pre-result lock. Separate history; ML raw-only and other engines unchanged. -->
@@ -576,6 +577,7 @@ body { overscroll-behavior-y: none; }
 .v422name{font-size:12px;font-weight:800}.v422sub{font-size:10px;color:#b5c4d5;margin-top:3px}
 .v422flags{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .v422flag{font-size:10px;font-weight:900;padding:5px 7px;border-radius:7px;background:#303d50}
+.v422flag.last-hand{color:#dbeafe;background:#244b75;border:1px solid #78a9df;white-space:nowrap}
 .v422flag.alt{color:#ffe5a5;background:#6c4b14}.v422flag.hot{color:#bbffcf;background:#165738}
 .v422letters{letter-spacing:2px;font-size:13px;font-weight:900;margin-top:4px}.v422letters .w{color:#5ce097}.v422letters .l{color:#ff8686}
 #v422Reset{background:#293e58;border:1px solid #7189a4;color:#fff;border-radius:8px;padding:9px;font-weight:800;margin-top:9px;width:100%}
@@ -875,7 +877,7 @@ body { padding-bottom: calc(240px + env(safe-area-inset-bottom)) !important; }
 </div>
 
 <section aria-label="AI Streak Signals" id="v422StreakPanel">
-<div class="streak-title">AI Streak Signals V647 • Selected AI Order</div>
+<div class="streak-title">AI Streak Signals V652 • Selected AI Order</div>
 <div class="streak-note">ALTERNATING = last six graded calls W-L-W-L-W-L or L-W-L-W-L-W. HOT = 3+ consecutive graded wins. The selected priority AIs are shown in the requested order. Deleted AIs and inactive panels are excluded. Counts are recorded on actual P/B results from picks locked before the hand; WAIT/ties never count as wins or losses. Patient Learning AI is a separate paper-test row, excluded from leader and peer signals. Historical results cannot establish next-hand odds.</div>
 <div class="streak-note" id="v491StreakCoverage">Checking available analyzers…</div>
 <div aria-live="polite" class="streak-note" id="v422Summary">Monitoring live AI calls; waiting for the next result.</div>
@@ -21571,6 +21573,13 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
     localStorage.setItem(STACK_KEY,JSON.stringify({last,gradeStack:gradeStack.slice(-80)}))}
    catch(_){}
  }
+ // V652: activity is a historical fact, not a current pick or an accuracy grade.
+ function previousHandCall(name){
+   const cur=seq(), row=gradeStack.at(-1);
+   if(!cur.length||!row||row.after!==cur||row.before!==cur.slice(0,-1))return false;
+   // Legacy non-tie grades prove activity; older ties cannot be reconstructed.
+   return Array.isArray(row.called)?row.called.includes(name):row.updated.some(x=>x[0]===name);
+ }
  function latest(name){return (journal[name]||[]).slice(-20)}
  function gradeRow(name){const history=journal[name]||[],arr=latest(name),w=arr.filter(v=>v==='W').length,n=arr.length;
    const total=history.length,totalWins=history.filter(v=>v==='W').length,totalLosses=total-totalWins;
@@ -21617,6 +21626,12 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
      const flags=document.createElement('div');flags.className='v422flags';
      const flag=document.createElement('span');flag.className='v422flag'+(name===PATIENT?'':alternating?' alt':wins>=3?' hot':'');
      flag.textContent=name===PATIENT?'PAPER TEST':alternating?'6 ALTERNATING':wins>=3?wins+' WIN STREAK':'MONITORING';
+     if(previousHandCall(name)){
+       const activity=document.createElement('span');activity.className='v422flag last-hand';
+       activity.textContent='⚡ LAST HAND';
+       activity.title='Recorded P/B call before the previous result, regardless of outcome. Not a next-hand recommendation.';
+       flags.appendChild(activity);
+     }
      flags.appendChild(flag);row.append(left,flags);root.appendChild(row);
    }
    const coverage=$('v491StreakCoverage');if(coverage)coverage.textContent=`Tracking ${installed.length} visible prediction AIs (${installed.filter(x=>research.has(x[0])).length} labeled paper-only). Removed/hidden AIs are excluded.`;
@@ -21664,6 +21679,7 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
      if(undo){gradeStack.pop();for(const [name,g] of prev.updated){if(journal[name]?.at(-1)===g)journal[name].pop();if(prev.stageRecorded&&stageEligible(name)){const row=stageRows[name]?.at(-1);if(row?.hand===last.length&&row.win===(g==='W'))stageRows[name].pop()}}}
      else if(cur.length===last.length+1&&cur.startsWith(last)){
        const actual=cur.at(-1),updated=[];
+       const called=preInput?.seq===last?Object.entries(preInput.picks).filter(([name,pick])=>Object.prototype.hasOwnProperty.call(journal,name)&&(pick==='P'||pick==='B')).map(([name])=>name):[];
        // Never grade imported/synchronized history or an un-locked result.
        // The authoritative input handler must lock the predictions beforehand.
        if((actual==='P'||actual==='B')&&preInput?.seq===last){
@@ -21674,7 +21690,7 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
           if(!Object.prototype.hasOwnProperty.call(journal,name)||(pick!=='P'&&pick!=='B'))continue;
           const g=pick===actual?'W':'L';journal[name].push(g);journal[name]=journal[name].slice(-MAX);updated.push([name,g]);if(stageEligible(name)){stageRows[name].push({hand:cur.length,win:g==='W'});if(stageRows[name].length>MAX)stageRows[name].shift();}}
        }
-       gradeStack.push({before:last,after:cur,updated,stageRecorded:true});gradeStack=gradeStack.slice(-80);
+       gradeStack.push({before:last,after:cur,updated,called,stageRecorded:true});gradeStack=gradeStack.slice(-80);
      }else gradeStack=[]; // Reset/import/bulk-edit: never grade.
      last=cur;preInput=null;snapshots=capture();persist();paint();return;
    }
@@ -21687,7 +21703,7 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
    }
  }catch(e){const el=$('v422Summary');if(el)el.textContent='Streak grade diagnostic: '+String(e?.message||e).slice(0,150)}}
  function reset(){for(const [name] of models){journal[name]=[];stageRows[name]=[];}gradeStack=[];preInput=null;last=seq();snapshots=capture();lastRoster=activeModels().map(([name])=>name).join('\u0001');persist();paint()}
- function resetPatient(){scan();journal[PATIENT]=[];stageRows[PATIENT]=[];for(const row of gradeStack){row.updated=row.updated.filter(([name])=>name!==PATIENT);}if(preInput?.picks)delete preInput.picks[PATIENT];snapshots=capture();persist();paint();}
+ function resetPatient(){scan();journal[PATIENT]=[];stageRows[PATIENT]=[];for(const row of gradeStack){row.updated=row.updated.filter(([name])=>name!==PATIENT);if(Array.isArray(row.called))row.called=row.called.filter(name=>name!==PATIENT);}if(preInput?.picks)delete preInput.picks[PATIENT];snapshots=capture();persist();paint();}
  // V561: the real result input handler uses stopImmediatePropagation at
  // document capture. A later document click listener CANNOT see that click.
  // These direct transaction hooks are the sole way to grade live entries.
@@ -21717,7 +21733,7 @@ window.__V406_RESET_ALL_AI_ACCURACY__={install,resetAll};
     calls:Object.fromEntries(activeModels().map(([name])=>[name,journal[name].length])),
     scores:Object.fromEntries(activeModels().map(([name])=>[name,gradeRow(name)])),
     leader:chooseLeader()}),
-  diagnostic:()=>({last,preInput:!!preInput,undoDepth:gradeStack.length}),
+  diagnostic:()=>({last,preInput:!!preInput,undoDepth:gradeStack.length,previousHandCallers:activeModels().map(x=>x[0]).filter(previousHandCall)}),
   qualifiedCallsOnly:false,mlRawOnly:true,excludesRemovedAIs:true,rosterVisibilityChecked:true,researchSeparatelyTracked:true,includesAllCurrentVisibleAIs:true};
  window.addEventListener('load',scan,{once:true});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)scan()});
