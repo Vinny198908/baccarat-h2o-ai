@@ -1,4 +1,3 @@
-<!-- V659: Automatic road conflict hold and historical exact-match diagnostic; V658 layout retained. -->
 <!-- V658: Move standalone Pure 3-Road Baccarat AI below Best Estimate. No engine or ledger changes. -->
 <!-- V657: Move standalone Best Estimate to absolute bottom; preserve shoe color controls and retired road layout. No engine or ledger changes. -->
 <!-- V656: Best Estimate removed from streak roster; archived streak history preserved. Confirmed original December 5 pre-audit combined analyzer and its wrappers already match V655 exactly; no prediction logic changes. -->
@@ -884,7 +883,7 @@ body { padding-bottom: calc(240px + env(safe-area-inset-bottom)) !important; }
 </div>
 
 <section aria-label="AI Streak Signals" id="v422StreakPanel">
-<div class="streak-title">AI Streak Signals V659 • Selected AI Order</div>
+<div class="streak-title">AI Streak Signals V658 • Selected AI Order</div>
 <div class="streak-note">ALTERNATING = last six graded calls W-L-W-L-W-L or L-W-L-W-L-W. HOT = 3+ consecutive graded wins. The selected priority AIs are shown in the requested order. Deleted AIs and inactive panels are excluded. Counts are recorded on actual P/B results from picks locked before the hand; WAIT/ties never count as wins or losses. Historical results cannot establish next-hand odds.</div>
 <div class="streak-note" id="v491StreakCoverage">Checking available analyzers…</div>
 <div aria-live="polite" class="streak-note" id="v422Summary">Monitoring live AI calls; waiting for the next result.</div>
@@ -1009,8 +1008,8 @@ E(&#x27;play&#x27;).onclick=()=&gt;{if(timer!==null){stop();return}E(&#x27;play&
  <span id="v649PureRoadSlot" hidden aria-hidden="true"></span>
  <section id="v622SharedIntel" class="v606-panel" aria-label="Shared automatic road intelligence" style="margin:12px 0;border:1px solid #6385a7;background:#172b40">
   <div class="v606-title">🧠 SHARED AUTOMATIC ROAD INTELLIGENCE • V622</div>
-  <div class="v606-sub">Automatic conflict protection. Original road forecasts remain separate; disagreement holds all three calls.</div>
-  <label style="display:flex;gap:9px;align-items:center;margin:8px 0;color:#e7f0fb;font-size:12px;font-weight:700"><input id="v623ConsensusGate" type="checkbox" checked disabled style="width:18px;height:18px"> Conflict protection ON • at least two qualified roads must agree, with no opposing qualified road</label>
+  <div class="v606-sub">Shared cross-road confirmation. Original road forecasts remain the source of each side; this optional gate can hold calls when fewer than two roads agree.</div>
+  <label style="display:flex;gap:9px;align-items:center;margin:8px 0;color:#e7f0fb;font-size:12px;font-weight:700"><input id="v623ConsensusGate" type="checkbox" style="width:18px;height:18px"> Require at least 2 of 3 qualified roads to agree before an automatic AI releases a pick</label>
   <div class="v606-stats">
    <div class="v606-stat"><span>ROAD AGREEMENT</span><strong id="v622Agreement">WAIT</strong></div>
    <div class="v606-stat"><span>QUALIFIED ROADS</span><strong id="v622Qualified">0 / 3</strong></div>
@@ -1018,7 +1017,7 @@ E(&#x27;play&#x27;).onclick=()=&gt;{if(timer!==null){stop();return}E(&#x27;play&
    <div class="v606-stat"><span>REVERSAL WATCH</span><strong id="v622Reversal">INSUFFICIENT DATA</strong></div>
   </div>
   <p class="v606-reason" id="v622Details">Waiting for the three independent road signals.</p>
-  <p class="v606-reason" id="v622Rules">Always on: any opposing qualified road holds every call; one qualified road alone also waits. An unqualified road stays WAIT. Agreement is not independent evidence or a validated advantage.</p>
+  <p class="v606-reason" id="v622Rules">When enabled, this gate only suppresses a road pick unless at least two independently qualified roads agree on the same side. It never reverses a side or guarantees an advantage. OFF by default.</p>
  </section>
  <div class="v606-panels">
   <section class="v606-panel" id="v606EyePanel" aria-label="Automatic Big Eye Boy translation">
@@ -24129,7 +24128,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 (function(){
  'use strict';
  if(window.__V606_AUTO_ROAD_TRANSLATORS__)return;
- const VER=659, STORE='baccarat-v606-automatic-eye-small-v1';
+ const VER=623, STORE='baccarat-v606-automatic-eye-small-v1';
  const names={eye:'Big Eye Boy',small:'Small Road',roach:'Cockroach Road'},offsets={eye:1,small:2,roach:3},keys=['eye','small','roach'];
  const $=id=>document.getElementById(id);
  const label=k=>k==='eye'?'Eye':k==='small'?'Small':'Roach';
@@ -24171,8 +24170,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    try{
     let taken=0;
     while(cursor<shoes.length && taken++<3){
-     const source=shoes[cursor++],raw=pbOf(source);const seq=ignoredTies()?raw.replace(/T/g,''):raw;
-     const savedAt=Date.parse(source?.savedAt||'');
+     const raw=pbOf(shoes[cursor++]);const seq=ignoredTies()?raw.replace(/T/g,''):raw;
      if(seq.length<8||seenShoes.has(seq))continue;
      seenShoes.add(seq);const shoeId=unique++;
      const hands=[],prevCount={eye:0,small:0,roach:0},age={eye:0,small:0,roach:0};let lastMain=null;
@@ -24181,7 +24179,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       for(const k of keys){
        const ms=deriveRoad(hands,offsets[k]);age[k]=ms.length>prevCount[k]?0:age[k]+1;prevCount[k]=ms.length;
        if(ms.length<(k==='roach'?4:5) || seq[j]==='T')continue;
-       datasets[k].push({shoe:shoeId,road:ms.join(''),next:seq[j],roadCount:ms.length,hand:j,age:age[k],lastMain,pbPrefix:seq.slice(0,j),savedAt:Number.isFinite(savedAt)?savedAt:null});
+       datasets[k].push({shoe:shoeId,road:ms.join(''),next:seq[j],roadCount:ms.length,hand:j,age:age[k],lastMain,pbPrefix:seq.slice(0,j)});
       }
      }
     }
@@ -24264,8 +24262,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   if(mode==='inverted'&&side)side=side==='P'?'B':'P';
   return {...base,side,logic:mode,baseSide:base.side,reason:mode==='inverted'&&base.side?`INVERTED: opposite of historical ${base.side==='P'?'Player':'Banker'} vote. ${base.reason}`:base.reason};
  }
- // V659: suppress conflicting or isolated calls; do not choose a winner retroactively.
- function conflictGate(p,b){return (p>=2&&b===0)||(b>=2&&p===0)}
  function armCurrent(){
   if(!initialized)return;
   const seq=actualHistory();if(seq!==seen)return;
@@ -24274,9 +24270,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    shadowPending[k]={seq,session:db.session,scope:index?.tag||'',normal:base.side,inverted:base.side?(base.side==='P'?'B':'P'):null};
    if(v.qualified&&v.side){if(v.side==='P')p++;else b++;}
   }
-  const gatePass=conflictGate(p,b);
+  const gate=$('v623ConsensusGate')?.checked===true;
   for(const k of keys){const v=candidates[k],mode=v.logic||chosenLogic(k),support=v.side==='P'?p:b;
-   const allowed=gatePass&&v.qualified&&support>=2;
+   const allowed=!gate||(v.side&&support>=2);
    pending[k]=v.side&&allowed?{seq,session:db.session,side:v.side,matcher:db.options[k].matcher,frequency:db.options[k].frequency,logic:mode,historicalVote:Number.isFinite(v.conf)?v.conf:null,scope:index?.tag||'',road:k}:null;
   }
   save();paint();
@@ -24316,37 +24312,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   return counts;
  }
  const matchTypeCache={};
- function exactHistoryContext(idx,observed,livePrefix){
-  const byShoe=new Map(),pb=livePrefix.replace(/T/g,'');
-  for(const row of idx.buckets.by4.get(observed.slice(-4))||[]){
-   if(row.road!==observed||!['P','B'].includes(row.next))continue;
-   const old=byShoe.get(row.shoe);
-   // A saved shoe can hold an unchanged road across several hands; use its last recorded occurrence.
-   if(!old||row.hand>old.hand)byShoe.set(row.shoe,row);
-  }
-  let p=0,b=0,main=0,latest=null,latestAmbiguous=false;
-  for(const row of byShoe.values()){
-   if(row.next==='P')p++;else b++;
-   if(row.pbPrefix.replace(/T/g,'')===pb)main++;
-   if(Number.isFinite(row.savedAt)){
-    if(!latest||row.savedAt>latest.savedAt){latest=row;latestAmbiguous=false;}
-    else if(row.savedAt===latest.savedAt&&row.next!==latest.next)latestAmbiguous=true;
-   }
-  }
-  return {p,b,main,latest,latestAmbiguous};
- }
  function paintMatchTypes(k,name,seq,marks){
   const id='v606'+name+'MatchTypes';
   if(!index){text(id,'Match-type research: waiting for historical index.');return;}
   const observed=marks.join('');
   if(observed.length<5){text(id,'Match-type research: at least 5 road marks required.');return;}
   const hand=ignoredTies()?seq.replace(/T/g,'').length:seq.length;
-  const key=index.tag+'|'+hand+'|'+observed+'|'+seq;
+  const key=index.tag+'|'+hand+'|'+observed;
   let cached=matchTypeCache[k];
-  if(!cached||cached.key!==key){cached={key,counts:classifyRoadEvidence(index.byRoad[k],observed,hand),context:exactHistoryContext(index.byRoad[k],observed,seq)};matchTypeCache[k]=cached;}
-  const c=cached.counts,h=cached.context;
-  const recent=h.latestAmbiguous?'conflicting outcomes at the same save timestamp':h.latest?`${h.latest.next==='P'?'PLAYER':'BANKER'} (saved ${new Date(h.latest.savedAt).toISOString().slice(0,10)}, after hand ${h.latest.hand})`:'no dated exact match';
-  text(id,`MATCH-TYPE RESEARCH (not a prediction): full road ${c.full} (of these, same hand position ${c.sameHandFull}); exact suffix only ${c.suffix}; approximate ${c.near}. ${c.distinct} distinct saved shoes. Fixed hand/mark position ±2; one strongest category per shoe; suffix 5–16 marks, approximate per V603. Diagnostic counts may differ from the active matcher. Full exact road history across all positions: ${h.p} Player / ${h.b} Banker, one last occurrence per saved shoe; ${h.main} also have identical P/B Main Road prefix. Most recently saved exact-road match: ${recent}. Save time is not verified play time. Historical results only; identical roads do not establish future outcomes.`);
+  if(!cached||cached.key!==key){cached={key,counts:classifyRoadEvidence(index.byRoad[k],observed,hand)};matchTypeCache[k]=cached;}
+  const c=cached.counts;
+  text(id,`MATCH-TYPE RESEARCH (not a prediction): full road ${c.full} (of these, same hand position ${c.sameHandFull}); exact suffix only ${c.suffix}; approximate ${c.near}. ${c.distinct} distinct saved shoes. Fixed hand/mark position ±2; one strongest category per shoe; suffix 5–16 marks, approximate per V603. Diagnostic counts may differ from the active matcher. Identical roads do not establish future outcomes.`);
  }
  // Shoe-stage reporting only. Reads the existing ledger without changing it.
  function stageStats(k){
@@ -24379,11 +24355,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   for(const k of keys){const sig=qualifiedSignal(k);if(sig)active.push({key:k,side:sig.side,evidence:sig.evidence,conf:sig.conf});}
   const p=active.filter(x=>x.side==='P').length,b=active.filter(x=>x.side==='B').length;
   let agreement='NO QUALIFIED SIGNALS';
-  const raw=keys.map(k=>({key:k,v:lastPick[k]})).filter(x=>x.v?.qualified&&x.v?.side);
-  const rawP=raw.filter(x=>x.v.side==='P').length,rawB=raw.filter(x=>x.v.side==='B').length;
-  if(rawP&&rawB)agreement='CONFLICT • ALL WAIT';
-  else if(raw.length===1)agreement='ONE ROAD • ALL WAIT';
-  else if(active.length===3)agreement=p===3?'ALL PLAYER':b===3?'ALL BANKER':p===2?'2 PLAYER / 1 BANKER':'2 BANKER / 1 PLAYER';
+  if(active.length===3)agreement=p===3?'ALL PLAYER':b===3?'ALL BANKER':p===2?'2 PLAYER / 1 BANKER':'2 BANKER / 1 PLAYER';
   else if(active.length===2)agreement=p===2?'2 PLAYER':b===2?'2 BANKER':'SPLIT';
   else if(active.length===1)agreement='ONE ROAD ONLY';
   const reversal={ready:true,normal:[],inverted:[]};
@@ -24392,14 +24364,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const avg=mode=>reversal[mode].reduce((n,x)=>n+(x.rate??0),0)/3;
   const inversionLead=enough?avg('inverted')-avg('normal'):null;
   const reversalLabel=!enough?'INSUFFICIENT DATA':inversionLead>=10?'INVERSION ADVANTAGE WATCH':inversionLead<=-10?'NORMAL ADVANTAGE WATCH':'NO CLEAR REVERSAL';
-  return {hand,stage,active,agreement,p,b,raw,rawP,rawB,reversalLabel,inversionLead,normal:reversal.normal,inverted:reversal.inverted};
+  return {hand,stage,active,agreement,p,b,reversalLabel,inversionLead,normal:reversal.normal,inverted:reversal.inverted};
  }
  function paintShared(){
   const a=sharedIntel();
   text('v622Agreement',a.agreement);text('v622Qualified',`${a.active.length} / 3`);text('v622Stage',a.stage);text('v622Reversal',a.reversalLabel);
   const details=a.active.length?a.active.map(x=>`${names[x.key]}: ${x.side==='P'?'PLAYER':'BANKER'} • ${x.evidence} matched shoes • ${Math.round(x.conf*100)}% historical vote`).join(' | '):'No road currently has a qualified, locked prediction. Each engine may independently WAIT.';
   const rev=a.inversionLead===null?'Normal/inverted comparison needs at least 20 graded calls per mode for each road.':`Average recent shadow accuracy: normal ${ (a.normal.reduce((n,x)=>n+x.rate,0)/3).toFixed(1)}%, inverted ${(a.inverted.reduce((n,x)=>n+x.rate,0)/3).toFixed(1)}% (last up to 30 calls per road); difference ${a.inversionLead>=0?'+':''}${a.inversionLead.toFixed(1)} points. Diagnostic only.`;
-  text('v622Details',`${details} Raw candidates (research): ${a.raw.map(x=>names[x.key]+': '+(x.v.side==='P'?'PLAYER':'BANKER')).join(' | ')||'none'}. ${rev} Conflict protection always ON; no calls on disagreement or one-road evidence.`);
+  text('v622Details',`${details} ${rev} ${$('v623ConsensusGate')?.checked?'Live gate ON: each released pick has at least two agreeing qualified roads.':'Live gate OFF: each road operates independently.'}`);
  }
  function paint(){
   if(!initialized)return;
@@ -24413,7 +24385,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    text('v606'+name+'Evidence',String(v.evidence||0));text('v606'+name+'Accuracy',st.n?`${st.rate.toFixed(1)}%`:'—');text('v606'+name+'WL',`${st.w}W / ${st.l}L • N=${st.n} • selected settings`);paintAudit(k,name);paintStages(k,name);paintMatchTypes(k,name,seq,ms);
    const next=previewsFor(seq,k);const markName=m=>m==='R'?'RED':m==='B'?'BLUE':'no new mark';
    text('v606'+name+'Preview',`If next PLAYER → ${markName(next.P)}; if BANKER → ${markName(next.B)} (hypothetical road colors, not outcome predictions).`);
-   text('v606'+name+'Reason',!index?(v.reason||'Building library…'):(v.reason||'WAIT • Insufficient matching independent shoes.')+(locked?' • Locked for next P/B result; ties push.':v.side&&v.qualified?' • HELD: conflicting roads or fewer than two qualified roads agree.':v.side?' • Not locked; no graded call.':''));
+   text('v606'+name+'Reason',!index?(v.reason||'Building library…'):(v.reason||'WAIT • Insufficient matching independent shoes.')+(locked?' • Locked for next P/B result; ties push.':v.side&&$('v623ConsensusGate')?.checked?' • HELD: fewer than two qualified roads agree.':v.side?' • Not locked; no graded call.':''));
    const matcher=$('v606'+name+'Matcher'),freq=$('v606'+name+'Frequency'),logic=$('v606'+name+'Logic');if(matcher&&matcher.value!==db.options[k].matcher)matcher.value=db.options[k].matcher;if(freq&&freq.value!==db.options[k].frequency)freq.value=db.options[k].frequency;if(logic&&logic.value!==db.options[k].logic)logic.value=db.options[k].logic;const ns=logicSummary(k,'normal'),is=logicSummary(k,'inverted'),chosen=chosenLogic(k);text('v606'+name+'LogicAudit',`NORMAL ${ns.w}W/${ns.l}L${ns.n?' ('+ns.rate.toFixed(1)+'%)':''} • INVERTED ${is.w}W/${is.l}L${is.n?' ('+is.rate.toFixed(1)+'%)':''} • ${db.options[k].logic==='auto'?'AUTO CURRENTLY USES '+chosen.toUpperCase()+' (requires 20 tests each; inversion needs 5-point lead)':'SELECTED '+db.options[k].logic.toUpperCase()}`);
   }
   paintShared();
@@ -24462,7 +24434,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   if(initialized)return;
   if(!$('v606EyePanel')||typeof V596TranslationCore==='undefined'||typeof deriveRoad!=='function'){setTimeout(boot,250);return}
   initialized=true;seen=actualHistory();
-  const gateControl=$('v623ConsensusGate');if(gateControl){gateControl.checked=true;gateControl.disabled=true;}
+  const gateControl=$('v623ConsensusGate');if(gateControl){gateControl.checked=false;gateControl.addEventListener('change',()=>{pending={eye:null,small:null,roach:null};armCurrent();paint()});}
   for(const k of keys){const n=label(k);
    $('v606'+n+'Matcher')?.addEventListener('change',e=>configure(k,'matcher',e.target.value));
    $('v606'+n+'Frequency')?.addEventListener('change',e=>configure(k,'frequency',e.target.value));
@@ -24487,7 +24459,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    else ensureIndex();
   },2200);
  }
- window.__V606_AUTO_ROAD_TRANSLATORS__={version:VER,logicStats:k=>keys.includes(k)?{normal:logicSummary(k,'normal'),inverted:logicSummary(k,'inverted'),selected:chosenLogic(k)}:null,afterCommit,historyChanged,refresh:()=>{ensureIndex();armCurrent()},predict:k=>{if(!keys.includes(k))return null;const v=evaluate(k),sig=qualifiedSignal(k);return {...v,side:sig?.side||null,qualified:!!sig}},signal:qualifiedSignal,stats:k=>keys.includes(k)?stats(k):null,auditStats:k=>keys.includes(k)?auditStats(k):null,sharedIntel,reset,autoInput:true,readOnly:true};
+ window.__V606_AUTO_ROAD_TRANSLATORS__={version:VER,logicStats:k=>keys.includes(k)?{normal:logicSummary(k,'normal'),inverted:logicSummary(k,'inverted'),selected:chosenLogic(k)}:null,afterCommit,historyChanged,refresh:()=>{ensureIndex();armCurrent()},predict:k=>keys.includes(k)?evaluate(k):null,signal:qualifiedSignal,stats:k=>keys.includes(k)?stats(k):null,auditStats:k=>keys.includes(k)?auditStats(k):null,sharedIntel,reset,autoInput:true,readOnly:true};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
 </script>
