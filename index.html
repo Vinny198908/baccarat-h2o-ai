@@ -1,3 +1,5 @@
+<!-- V660: Best Estimate validation-first display. Existing estimates and ledgers retained as research diagnostics; no betting-ready claim or change to shared AI engines. -->
+<!-- V659: Correct V173 false chop-break classification of established double/triple chop and forming groups; skip legacy confidence adjustments for those contexts. No new pick rule, native engine, library or accuracy ledger changes. -->
 <!-- V658: Move standalone Pure 3-Road Baccarat AI below Best Estimate. No engine or ledger changes. -->
 <!-- V657: Move standalone Best Estimate to absolute bottom; preserve shoe color controls and retired road layout. No engine or ledger changes. -->
 <!-- V656: Best Estimate removed from streak roster; archived streak history preserved. Confirmed original December 5 pre-audit combined analyzer and its wrappers already match V655 exactly; no prediction logic changes. -->
@@ -1319,7 +1321,13 @@ E(&#x27;play&#x27;).onclick=()=&gt;{if(timer!==null){stop();return}E(&#x27;play&
 </div>
 <div class="analyzer" id="v657BestEstimatePanel">
 <div class="analyzer-title">Best-Estimate Analyzer</div>
-<div class="analyzer-sub">Restored December 5 combined-evidence analyzer. Its rule-qualified side and the separate reserved-shoe experimental estimate are tracked independently. Scores are not win probabilities; no betting advantage is established.</div>
+<div class="analyzer-sub">Validation-first mode. A betting-ready prediction is withheld because near-certain accuracy has not been demonstrated on fresh, independent shoes.</div>
+<div class="analyzer-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+<div class="analyzer-card"><span>Validated prediction</span><strong id="v660BestValidated">WAIT</strong></div>
+<div class="analyzer-card"><span>Historical validation</span><strong id="v660BestAuditStatus">CHECKING</strong></div>
+</div>
+<div class="analyzer-sub" id="v660BestAuditReason" role="status">No fresh prospective validation established.</div>
+<details id="v660BestResearch" style="margin-top:8px"><summary>Original estimates &amp; recorded research accuracy (not betting advice)</summary>
 <div class="analyzer-grid">
 <div class="analyzer-card"><span>Experimental next hand</span><strong id="bestExperimentalSide">—</strong><small id="bestExperimentalReason" style="display:block;color:var(--muted)"></small></div>
 <div class="analyzer-card"><span>Top side (original rules)</span><strong id="bestSide">—</strong></div>
@@ -1336,6 +1344,7 @@ E(&#x27;play&#x27;).onclick=()=&gt;{if(timer!==null){stop();return}E(&#x27;play&
 <div class="signal-line"><span>H2O.ai model</span><div class="signal-bar"><div class="signal-fill" id="h2oBar" style="width:0%"></div></div><b id="h2oScore">0</b></div>
 </div>
 <div class="analyzer-sub" id="resultDriver" style="margin-top:8px">Waiting for enough saved-pattern evidence.</div>
+</details>
 </div>
 <div class="analyzer" id="roadPreviewAiPanel" hidden aria-hidden="true">
 <div class="analyzer-title">Road Preview AI — Historical Shoe Specialist</div>
@@ -5036,7 +5045,7 @@ const bestEvidenceV2=(()=>{
   // Historical replays have been repeatedly inspected in earlier builds. Keep this new model research-only pending genuinely fresh prospective evidence.
   const reason=a.reason||(!a.pass?'Reserved-shoe audit did not establish positive return and improvement over Banker.':!st?.pass?'Current shoe stage did not qualify in reserved-shoe replay.':'Historical replay alone is not fresh prospective evidence.');
   const report=`Reserved replay: ${z.w}W–${z.n-z.w}L / ${z.n} research calls; ${a.ref} reference / ${a.test} reserved shoes; Banker ${z.bank}/${z.n} on same calls.`;
-  return {qualified:false,side:null,top:0,pPct:50,bPct:50,hist:{strength:0},road:{strength:0},roadAI:{strength:0},lib:{strength:0},h2o:{strength:0},deepseek:{strength:0},seqAI:{strength:0},comp:0,quality:'UNVALIDATED',gateReason:reason+' '+report,coverage:0,independentAgreement:0,familyAgree:0,familyTotal:0,contradiction:false,families:[],libraryWeight:0,h2oWeight:0,deepseekWeight:0,seqWeight:0,matches:c.count,matchLength:5,librarySource:'reserved-replay',savedShoes:a.ref+a.test,research:{count:c.count,share:c.share,candidateSide:c.side,report,stage:phase(p.length),decisions:p.length}};
+  return {qualified:false,side:null,top:0,pPct:50,bPct:50,hist:{strength:0},road:{strength:0},roadAI:{strength:0},lib:{strength:0},h2o:{strength:0},deepseek:{strength:0},seqAI:{strength:0},comp:0,quality:'UNVALIDATED',gateReason:reason+' '+report,coverage:0,independentAgreement:0,familyAgree:0,familyTotal:0,contradiction:false,families:[],libraryWeight:0,h2oWeight:0,deepseekWeight:0,seqWeight:0,matches:c.count,matchLength:5,librarySource:'reserved-replay',savedShoes:a.ref+a.test,research:{count:c.count,share:c.share,candidateSide:c.side,report,stage:phase(p.length),decisions:p.length,auditAvailable:!a.reason,auditPass:a.pass===true,stagePass:st?.pass===true,auditReason:a.reason||null}};
  }
  return {audit,candidate,build,prepare,signal};
 })();
@@ -6903,6 +6912,11 @@ function renderCompositionEngine(){
 function refreshBestExperimental(a){
   const el=document.getElementById('bestExperimentalSide');if(!el)return;
   a=a?.research?a:bestEvidenceV2.signal();const r=a.research||{};
+  // This audit evaluates the experimental estimator, not the original combined model.
+  // Repeatedly inspected historical shoes are not fresh prospective evidence.
+  const status=document.getElementById('v660BestAuditStatus'),reason=document.getElementById('v660BestAuditReason');
+  if(status)status.textContent=!r.auditAvailable?'UNAVAILABLE':!r.auditPass?'NOT PASSED':!r.stagePass?'STAGE NOT PASSED':'HISTORICAL ONLY';
+  if(reason)reason.textContent=[r.auditReason||r.report||'Historical audit unavailable.', 'Experimental estimator only; no fresh prospective evidence establishing near-certain accuracy. Validated prediction remains WAIT.'].join(' ');
   const side=r.candidateSide==='B'||r.candidateSide==='P'?r.candidateSide:null;
   el.textContent=side?(side==='B'?'Banker':'Player'):'WAIT';
   document.getElementById('bestExperimentalReason').textContent=side?`${r.count} matching shoes • ${Math.round(r.share*100)}% historical agreement • unvalidated`:(r.decisions<10?'Waiting for 10 decided hands.':`${r.count||0} matching shoes • ${Math.round((r.share||0)*100)}% agreement; requires 20 matches and 60%.`);
@@ -15665,6 +15679,13 @@ function chopState(){
   if(n<6)return {version:VERSION,state:'BUILDING',directive:'WAIT FOR EVIDENCE',follow:false,breakLikely:false,preferred:null,confidence:0,n,last,run:runLen(a),alt:altSuffix(a),r5:.5,r8:.5,r12:.5};
   const r5=switchRate(a.slice(-5)),r8=switchRate(a.slice(-8)),r12=switchRate(a.slice(-12)),run=runLen(a),alt=altSuffix(a);
   const prior8=n>=12?switchRate(a.slice(-12,-4)):r8;
+  // V659: grouped chop is descriptive context, not evidence of the next result.
+  // The legacy single-alternation gate must not penalize a valid grouped chop.
+  const awareness=window.__DRAGON_CHOP_AWARENESS__;
+  const grouped=awareness&&typeof awareness.classify==='function'?awareness.classify(a):null;
+  if(grouped&&grouped.group>=2){
+    return {version:VERSION,state:grouped.kind.toUpperCase(),directive:'GROUPED CHOP OBSERVED — NO CHOP ADJUSTMENT',follow:false,breakLikely:false,preferred:null,confidence:0,n,last,run,alt,r5,r8,r12,prior8,group:grouped.group,groups:grouped.groups,partial:grouped.partial,observational:true};
+  }
   const strengthening=r5>=Math.max(.60,r8-.08);
   const sharpDrop=(prior8>=.68&&r5<=.50)||(r8>=.68&&r5<=.45);
   const follow=(r8>=.72&&r12>=.62&&run===1&&alt>=4&&strengthening);
@@ -15686,6 +15707,7 @@ function apply(name,sig){
   if(sig.mainEyeSmallLibraryOnly)return sig;
   const c=chopState();window.__UNIVERSAL_CHOP_V173__=c;sig.chopContext=c;sig.chopDirective=c.directive;
   const side=normSide(sig.side),base=numConf(sig);
+  if(c.observational){sig.chopAdjustment=0;sig.chopReason='Grouped chop observed; legacy single-chop gate skipped';return sig;}
   if(!side||base==null||c.n<6)return sig;
   let adj=0,blocked=false,why='neutral';
   if(c.follow&&c.preferred){
@@ -15721,6 +15743,7 @@ function ensurePanel(){
 function renderPanel(){
   const c=chopState();window.__UNIVERSAL_CHOP_V173__=c;const set=(id,v)=>{const e=document.getElementById(id);if(e&&e.textContent!==String(v))e.textContent=String(v);};
   set('chopV173State',c.state);set('chopV173Directive',c.directive);set('chopV173Conf',c.confidence+'%');set('chopV173Rate',c.n>=6?Math.round(c.r8*100)+'%':'—');set('chopV173Run',String(c.run));set('chopV173Alt',String(c.alt));
+  if(c.observational){set('chopV173Conf','—');set('chopV173Note',`${c.state} • ${c.groups} completed groups${c.partial?' + forming group':''}. Descriptive only; no legacy confidence or side adjustment.`);return;}
   const pref=c.preferred?(c.preferred==='P'?'PLAYER':'BANKER'):'—';set('chopV173Note',`${c.directive}. Preferred chop continuation: ${pref}. Last-5 switch ${Math.round(c.r5*100)}% • last-12 ${Math.round(c.r12*100)}%. Weak AI calls that conflict with a strong shared chop/break signal are gated to WAIT; strong independent evidence is allowed to override.`);
 }
 // V176 stability fix: the former full-body MutationObserver reacted to this panel's own
